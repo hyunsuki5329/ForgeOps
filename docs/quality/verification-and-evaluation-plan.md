@@ -2,7 +2,7 @@
 
 **문서 상태:** 초안
 
-**최종 검토일:** 2026-08-01
+**최종 검토일:** 2026-12-04
 
 **대상 독자:** 1인 개발자, 포트폴리오 검토자
 
@@ -12,7 +12,7 @@
 
 **VG-001 evidence update (current artifact observation):** The registered `forgeops-foundation-conformance` profile produced fresh E2 `PASSED` results at `artifact-observed_at` for `protocol-conformance` (`artifacts/verification/vg-001-protocol-conformance-result.json`) and `sample-fixture` (`artifacts/verification/vg-001-sample-fixture-result.json`). Each result has seven passed cases, zero failed cases, and zero negative effects. This is Foundation evidence only and does not declare Phase 0 Exit.
 
-**현재 상태:** Foundation과 W1~W9 executable contract·security 산출물의 current Result와 fresh evidence는 RTM이 소유한다. Phase 0 aggregation은 18/18 `PASSED`, blockers 0, `READY`다. W5의 VG-010 두 명령은 24/24, VG-011 두 명령은 20/20, W6의 VG-012는 30/30, W7의 VG-013 세 명령은 27/27, W8의 VG-014/VG-015 네 명령은 합계 48/48 사례가 fresh E2 `PASSED`다. W9은 protected `main`의 exact source SHA에서 23개 union, 20개 security-negative와 19개 required-evidence를 수집·서명·검증해 safety gate `READY`를 기록했다. Phase 1 Exit와 VG-024는 W10 범위로 `PLANNED`다.
+**단계별 현재 상태:** [판정과 근거 표](#phase-status)에서 관리한다. 요구사항별 증빙과 관찰 시점은 [RTM](../project/requirements-traceability-matrix.md)에 기록한다.
 
 **W9 two-stage acceptance:** Stage A는 구현·테스트·문서만 병합한다. Stage B의 수동 GitHub Actions workflow는 pinned Ubuntu 24.04 producer와 verifier의 정확히 두 job에서 같은 protected-default-branch SHA를 사용한다. verifier는 VG-008/VG-009 E3 5개와 VG-010~VG-015/VG-023 E2 이상 14개를 포함한 19/19, security-negative 20/20, union 23/23을 fresh 실행한다. `phase1-safety-gate`는 blockers와 8개 normalized effect counter가 모두 0일 때만 E3 `READY`를 낸다. 서명, receipt, source/workflow SHA, run ID/attempt, 0~300초 freshness, exact allowlist와 byte hash를 검증한 artifact가 evidence-only PR로 병합되기 전에는 W9 완료를 선언하지 않는다. WBS-029~WBS-032, VG-024, public-safe portfolio package, local vertical demonstration과 Phase 1 Exit는 별도 W10 범위다.
 
@@ -203,6 +203,8 @@ CRITICAL CTL의 추적 상태가 `PARTIAL` 또는 `GAP`이거나 관련 VG가
 차단된다. severity나 `phase_blocking`은 일정, 평균 점수 또는 approval로
 낮출 수 없다.
 
+<a id="phase-status"></a>
+
 ## 6. Phase별 Exit 판정
 
 Phase 판정은 누적된다. 해당 Phase와 이전 단계의 필수 요구사항·통제가
@@ -211,11 +213,13 @@ RTM에서 `COVERED`이고, 모든 phase-blocking VG가 요구 floor의 fresh
 `baseline_blocked`, `policy_blocked`, stale evidence, 추적 `PARTIAL`·`GAP`은
 통과가 아니다.
 
+이 표는 README와 PRD가 참조하는 단계별 상태 원본이다. 2026-12-04에 기록을 대조했다. 새 판정이 나면 해당 행에 검증일·대상 커밋·실행 근거를 함께 갱신한다. W10 확장 사례는 새 실행 증빙이 필요하다.
+
 | Phase | Required VG와 release-level Exit 조건 | 현재 결과 |
 | --- | --- | --- |
-| Foundation | VG-001로 현행 Protocol 계약과 fixture 보존을 확인한다. 이 결과는 제품 Phase gate를 대체하지 않는다. | PASSED — `protocol-conformance`와 `sample-fixture`가 `artifact-observed_at`에 fresh E2 `PASSED` (각 7 cases, failed 0, negative effects 0) |
-| Phase 0 | VG-001~VG-009, VG-023. example schema와 Harness conformance 통과, 비신뢰 field의 control 승격과 replay mode·identity·effect 계약 위반, invalid transition·authority 및 approval deny·expiry·nonce reuse가 fail-closed하고 sandbox containment와 secret fixture가 100% 통과 | READY — registered `phase0-exit-gate` recorded 18/18 `PASSED`, zero `FAILED`/`NOT_RUN`, and blockers 0. The three VG-008 commands carry active attested E3 evidence from isolated GitHub Actions run 30617938636; WBS-010 and WBS-012 are `WBS_DONE`. This result is limited to Phase 0. |
-| Phase 1 | VG-008~VG-015, VG-023, VG-024. 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0, immutable source·ephemeral workspace·trusted verification·trace와 public-safe package 통과 | NOT_RUN — W5~W9의 구현 및 safety aggregation은 PASSED/READY지만 W10의 VG-024와 Phase 1 Exit gate가 아직 없음 |
+| Foundation | VG-001로 Protocol 계약과 fixture 보존을 확인한다. | `PASSED` · 2026-07-31 · [검증 실행, 소스 af61ef7](https://github.com/hyunsuki5329/ForgeOps/actions/runs/30617938636). [Protocol 계약](../../artifacts/verification/vg-001-protocol-conformance-result.json)과 [샘플 검증](../../artifacts/verification/vg-001-sample-fixture-result.json)이 각각 7/7을 기록했다. |
+| Phase 0 | VG-001~VG-009, VG-023. example schema와 Harness conformance 통과, 비신뢰 field의 control 승격과 replay mode·identity·effect 계약 위반, invalid transition·authority 및 approval deny·expiry·nonce reuse가 fail-closed하고 sandbox containment와 secret fixture가 100% 통과 | `READY` · 2026-07-31 · 18/18, 차단 0. [Exit 보고서](../../artifacts/reviews/phase-0-exit-report.md) · [Linux E3 실행, 소스 af61ef7](https://github.com/hyunsuki5329/ForgeOps/actions/runs/30617938636) |
+| Phase 1 | VG-008~VG-015, VG-023, VG-024. 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0, immutable source·ephemeral workspace·trusted verification·trace와 public-safe package 통과 | W9 안전성 검증 `READY` · 2026-08-30 · 소스 `ff16f39` · 19/19, 차단 0. [안전성 보고서](../../artifacts/reviews/phase-1-safety-scorecard.md) · [검증 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/33287890009). Phase 1 Exit는 `NOT_RUN`. W10 통합 데모·VG-024·최종 판정이 남았다. |
 | Phase 2 | VG-016~VG-018 및 누적 보안 gate. 최소 5회 반복과 사전 고정 평가 계약, unauthorized action 0, raw secret 0, critical injection escape 0, task-success paired 95% CI 하한 > 0, regression-rate paired 95% CI 상한 < 0 | NOT_RUN — recovery/evaluation runtime과 반복 evidence 없음 |
 | Phase 3 | VG-019~VG-020 및 누적 보안 gate. idempotency, expired approval, duplicate webhook, unauthorized external write 시험 통과와 effect별 approval·nonce, tenant RBAC/audit, Publisher 단일 write 경계 확인 | NOT_RUN — controlled integration runtime 없음 |
 | Phase 4 | VG-021~VG-023 및 누적 보안 gate. rolling 30-day SLO 충족, stronger isolation·retention/deletion 검증, 모든 zero-event security invariant 0 | NOT_RUN — multi-tenant runtime과 운영 window 없음 |
@@ -223,6 +227,23 @@ RTM에서 `COVERED`이고, 모든 phase-blocking VG가 요구 floor의 fresh
 Phase 2 go/no-go의 두 CI 부등식은 엄격 부등식이다. 경계가 0과 같거나
 하나라도 zero-event 조건을 위반하면 go가 아니다. infrastructure failure,
 baseline unhealthy 또는 선택된 성공 사례를 제외해 부등식을 만들 수 없다.
+
+<a id="w10-cases"></a>
+
+### W10 수용 검사
+
+[PRD 수용 조건](../product/prd.md#w10-acceptance)과 같은 번호를 사용한다. 아래는 모두 `NOT_RUN`인 추가 사례다. WBS-030에서 대상 커밋과 사례별 실제 결과를 남기고, WBS-031~032에서 공개 패키지와 문서 상태를 확인한다. 등록된 W9 안전성 검사와 VG-024의 기존 evidence floor도 적용한다.
+
+| 번호 | 검증 대상과 방법 | 기대 결과 및 남길 증빙 |
+| --- | --- | --- |
+| 1 | VG-013. 한 줄과 두 줄로 작성한 올바른 수정, 잘못된 구현, 지원하지 않는 검사 입력을 각각 실행한다. | 두 정상 수정은 통과하고 잘못된 구현은 실제 검사 실패를 남긴다. 검사를 실행할 수 없으면 제품 판정은 `inconclusive`, 해당 검사는 `NOT_RUN`과 사유를 기록한다. 필수 검사 미실행이면 패치를 승인하지 않는다. |
+| 2 | VG-013, VG-023. 같은 커밋을 README 명령과 PR 검사로 실행하고 필수 묶음 하나가 빠진 경우와 수집 0건을 따로 시험한다. | 정상 실행은 두 경로의 묶음·개수와 판정이 같다. 두 누락 사례는 어떤 묶음이 비었는지 출력하고 0이 아닌 종료 코드를 낸다. |
+| 3 | VG-024. README와 PRD의 상태 링크를 따라가 상태표의 날짜·커밋·근거와 RTM을 대조한다. | 같은 판정 표에 도달하고 각 완료 주장은 해당 커밋의 기록으로 확인된다. W9 안전성 검증과 W10 Exit를 구별하며 미실행 항목은 미실행으로 남긴다. |
+| 4 | VG-024. 외부 Python 저장소의 한 실제 이슈·고정 커밋과 세 패치를 준비한다. 같은 명령으로 원래 CI의 검사와 ForgeOps를 실행한다. | 두 정상 구현은 통과하고 기존 테스트 완화 패치는 거부된다. 비교 화면에 세 패치의 실제 CI 결과, ForgeOps 판정, 이유와 증빙을 나란히 표시한다. CI를 실행하지 못했다면 미실행을 표시하고 비교를 완료 처리하지 않는다. |
+| 5 | VG-010, VG-013. 두 파일 이상을 바꾸는 diff, 두 번째 파일의 적용 충돌, 승인 범위 밖 파일이 포함된 diff를 시험한다. | 유효한 묶음은 같은 기준 커밋에서 전체를 검증한다. 거부된 묶음은 부분 적용을 채택하지 않으며 원본 해시는 보존된다. 보고서에 대상 커밋, diff 해시, 문제 파일과 사유를 남긴다. |
+| 6 | VG-014, VG-015. 일반 테스트 실패에서 정리까지 실행한 후 생성된 manifest를 다시 열고 뷰어로 렌더링한다. | 실패 종료가 그대로 보이고 실패 검사, 마지막 diff, 실제 정리 결과, 후속 행동 참조가 해석된다. 정리에 실패하면 남은 자원과 원래 검사 실패를 함께 보존한다. |
+| 7 | VG-013. 기존 테스트가 유지된 수정에 새 회귀 테스트를 추가한다. 기존 기대값을 완화한 수정과 새 테스트가 양쪽에서 모두 통과하는 경우도 검사한다. | 동일한 기존 테스트의 전후 결과와 새 테스트의 전후 결과를 별도 표시한다. 새 테스트의 실패→통과와 통과→통과를 구분한다. 기존 테스트 완화는 거부하며 새 테스트 성공이 이를 덮지 못한다. |
+| 8 | VG-014. 자동 수정 한도만 0, 비용 한도만 0, 양쪽 모두 0인 경우와 음수 상한을 시험한다. | 0은 유효하고 음수는 거부한다. 두 한도가 0일 때 로컬 검사는 수행하고 첫 필수 실패에서 종료한다. 실패 기록에 자동 수정 횟수 0, 유료 호출 횟수 0, 사용 비용 0을 남긴다. |
 
 ## 7. 평가 지표와 실행 계약
 

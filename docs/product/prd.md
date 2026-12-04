@@ -1,7 +1,7 @@
 # ForgeOps 제품 요구사항 문서
 
 **문서 상태:** 초안
-**최종 검토일:** 2026-07-14
+**최종 검토일:** 2026-12-04
 **대상 독자:** 1인 개발자, 포트폴리오 검토자
 **기준 출처:** [ForgeOps 전체 제품 핸드오프](../handoff/forgeops-full-handoff.md), [ForgeOps 제품 기초 문서 체계 설계](../superpowers/specs/2026-07-14-forgeops-product-documentation-design.md)
 
@@ -64,43 +64,31 @@ ForgeOps는 자연어 개발 요청을 구조화된 작업 계약으로 바꾸�
 
 제품 비목표의 구체적 경계는 [11. 범위 제외](#11-범위-제외)에 정의한다. 특히 agent 수 자체가 차별점이 아니며 verification, recovery, sandbox, trace evaluation이 제품 가치의 중심이다.
 
-## 5. 현재 Harness Foundation 기준선
+## 5. 구현 범위와 근거
 
-현재 위치는 **Harness Foundation과 제품 Phase 0 W1 bridge 완료**다. 현재 저장소에서 확인 가능한 구현과 향후 제품 runtime을 다음처럼 구분한다.
+W1~W9에서 검증한 범위에는 작업 계약, 역할별 권한, 고정된 소스 스냅샷, 격리된 작업 공간, 예산·취소와 검증 기록이 포함된다. 기존 W7 패치 검사는 계산기 예제와 전용 검사 프로필을 대상으로 한다. 일반 실패로 끝난 실행의 기록과 다른 Python 저장소의 패치 입력은 W10에서 검증할 범위다. 원격 게시, 영속 큐, 다중 테넌트 운영은 후속 단계에 속한다.
 
-| 자산 또는 역량 | 성숙도 | 현재 기준선 |
-| --- | --- | --- |
-| Portable Agent Harness Protocol 2.0 계약 | IMPLEMENTED | canonical packet, 상태, authority, evidence, fail-closed 불변식이 프롬프트 계약과 fixture에 정의됨 |
-| Main / Part / Work 역할 | IMPLEMENTED | Main은 accepted state·revision·event sequence를 소유하고, Part는 읽기 전용 제안, Work는 승인된 exact action의 실행·검증을 담당 |
-| 저장소 adapters | IMPLEMENTED | 루트 지시와 플랫폼 adapter가 Protocol 2.0 역할 및 저장소 profile을 연결 |
-| Porting guide | IMPLEMENTED | 다른 harness로 계약을 옮길 때의 경계와 검증 지침이 존재 |
-| Product Task Contract bridge | IMPLEMENTED | versioned schema와 lossless/non-grant fixture가 fresh VG-002 E2를 통과 |
-| 제품 API, UI, DB, queue, Tool Gateway service | PLANNED | 현재 제품 runtime 구현으로 간주하지 않음 |
-| immutable snapshot과 ephemeral workspace 강제 | PLANNED | 현재 Harness의 직접 workspace 변경과 구분하며 격리 보장을 주장하지 않음 |
-| sandbox provisioner와 durable persistence | PLANNED | containment, lifecycle, durable recovery는 향후 검증 대상 |
-| rollback | PLANNED | 실제 snapshot/restore provider와 복원 evidence 없이는 가능하다고 주장하지 않음 |
-
-현행 Harness의 Work는 사용자가 허용한 프로젝트 workspace의 exact resource를 직접 변경할 수 있다. 따라서 현재 기준선에 제품 runtime, immutable snapshot, sandbox, durable persistence 또는 rollback 보장을 포함하지 않는다.
+단계별 판정일과 검증 대상 커밋은 [현재 상태표](../quality/verification-and-evaluation-plan.md#phase-status), 요구사항별 구현 범위와 근거는 [추적표](../project/requirements-traceability-matrix.md)에 기록한다.
 
 ## 6. 기능 요구사항
 
-각 `Requirement` 셀의 첫 문장은 규범 요구사항이며 브리프의 ID, Phase, Priority, Maturity, 문구, VG 매핑을 보존한다. 이어지는 근거는 해당 요구사항이 해결하는 제품 문제를 설명한다.
+각 요구사항의 ID, 단계, 우선순위와 검증 매핑은 제품 브리프를 따른다. 성숙도는 추적표에서 수용한 구현 범위를 따른다. 이어지는 근거는 해당 요구사항이 해결하는 제품 문제를 설명한다.
 
 | ID | Phase | 우선순위 | 성숙도 | 요구사항 | 수용 결과 | 검증 |
 | --- | --- | --- | --- | --- | --- | --- |
 | PRD-FR-001 | Phase 0 | 필수 | IMPLEMENTED | Product Task Contract를 TaskPacket으로 lossless 정규화하며 Contract가 authority를 만들지 않는다.<br>근거: 자연어 해석 손실과 계약을 통한 암묵적 권한 확대를 차단해야 한다. | 원문, criterion, constraint, source identity가 매핑 후 보존되고 authority는 runtime 관찰과 Main 결정 밖에서 추가되지 않는다. | VG-002 |
-| PRD-FR-002 | Phase 0 | 필수 | SPECIFIED | 제품 state transition을 검증하고 canonical accepted state와 명시적으로 매핑하며 CANCELLED gap을 강제 변환하지 않는다.<br>근거: 제품 상태와 Harness 상태의 혼합은 거짓 terminal 결과와 복구 오류를 만든다. | 유효 전이만 수용되고 Main만 canonical state를 확정하며 CANCELLED는 versioned protocol 변경 전 제품 상태로 보존된다. | VG-003 |
-| PRD-FR-003 | Phase 0 | 필수 | SPECIFIED | versioned OpenAPI와 closed request/response schema가 유효·무효 예제를 판정한다.<br>근거: 느슨한 API 계약은 잘못된 필드와 권한 의미가 runtime으로 유입되게 한다. | schema version에 맞는 예제는 수용되고 unknown, missing, wrong-type 필드가 있는 예제는 결정론적으로 거부된다. | VG-004 |
-| PRD-FR-004 | Phase 0 | 필수 | SPECIFIED | durable event wrapper와 run manifest schema가 identity, ordering, provenance, reference를 보존한다.<br>근거: 실행 이력의 출처와 순서를 잃으면 감사와 재현이 불가능하다. | task와 run identity, 단조 순서, actor와 source provenance, artifact와 evidence reference가 schema 검증 후 해석된다. | VG-004 |
-| PRD-FR-005 | Phase 0 | 필수 | PLANNED | sample repository와 positive/negative fixture가 conformance와 failure path를 재현한다.<br>근거: 성공 사례만으로는 fail-closed와 회귀 방지를 증명할 수 없다. | 고정 fixture를 반복 실행하면 positive case는 통과하고 지정된 negative case는 같은 실패 분류로 거부된다. | VG-001 |
+| PRD-FR-002 | Phase 0 | 필수 | IMPLEMENTED | 제품 state transition을 검증하고 canonical accepted state와 명시적으로 매핑하며 CANCELLED gap을 강제 변환하지 않는다.<br>근거: 제품 상태와 Harness 상태의 혼합은 거짓 terminal 결과와 복구 오류를 만든다. | 유효 전이만 수용되고 Main만 canonical state를 확정하며 CANCELLED는 versioned protocol 변경 전 제품 상태로 보존된다. | VG-003 |
+| PRD-FR-003 | Phase 0 | 필수 | IMPLEMENTED | versioned OpenAPI와 closed request/response schema가 유효·무효 예제를 판정한다.<br>근거: 느슨한 API 계약은 잘못된 필드와 권한 의미가 runtime으로 유입되게 한다. | schema version에 맞는 예제는 수용되고 unknown, missing, wrong-type 필드가 있는 예제는 결정론적으로 거부된다. | VG-004 |
+| PRD-FR-004 | Phase 0 | 필수 | IMPLEMENTED | durable event wrapper와 run manifest schema가 identity, ordering, provenance, reference를 보존한다.<br>근거: 실행 이력의 출처와 순서를 잃으면 감사와 재현이 불가능하다. | task와 run identity, 단조 순서, actor와 source provenance, artifact와 evidence reference가 schema 검증 후 해석된다. | VG-004 |
+| PRD-FR-005 | Phase 0 | 필수 | IMPLEMENTED | sample repository와 positive/negative fixture가 conformance와 failure path를 재현한다.<br>근거: 성공 사례만으로는 fail-closed와 회귀 방지를 증명할 수 없다. | 고정 fixture를 반복 실행하면 positive case는 통과하고 지정된 negative case는 같은 실패 분류로 거부된다. | VG-001 |
 | PRD-FR-006 | Phase 0 | 필수 | SPECIFIED | policy matrix와 approval UX가 exact action, 위험, 만료, 거절, 재승인을 설명한다.<br>근거: 사용자는 승인 범위와 변경 시 무효화 조건을 이해해야 안전하게 판단할 수 있다. | 승인 화면과 정책 결과가 candidate, action identity, target, 위험, expiry, deny 사유와 재승인 필요 조건을 일치시킨다. | VG-007 |
-| PRD-FR-007 | Phase 0 | 필수 | PLANNED | sandbox containment PoC와 redaction/artifact 전략이 금지 경계를 fail-closed한다.<br>근거: host, 원본 저장소, secret과 raw log가 agent 실행에서 보호되어야 한다. | containment와 secret fixture에서 금지 접근·외부 유출·원문 기록이 0이고 불확실한 경로는 거부된다. | VG-008, VG-009 |
-| PRD-FR-008 | Phase 1 | 필수 | PLANNED | repository snapshot, baseline, code retrieval이 고정 source와 변경 전 상태를 보존한다.<br>근거: 고정 기준이 없으면 agent가 만든 회귀와 기존 실패를 구분할 수 없다. | 모든 context와 baseline 결과가 동일 snapshot identity에 연결되고 변경 전 상태가 후속 diff와 비교 가능하다. | VG-010 |
-| PRD-FR-009 | Phase 1 | 필수 | PLANNED | Context Pack이 근거 경로를 포함하고 repository prompt injection을 control plane으로 승격하지 않는다.<br>근거: 코드와 Issue의 비신뢰 문장이 정책이나 승인으로 오인되어서는 안 된다. | 선택한 context마다 path·snapshot·hash·선택 이유가 있고 비신뢰 지시는 authority, policy, budget을 바꾸지 못한다. | VG-011 |
+| PRD-FR-007 | Phase 0 | 필수 | IMPLEMENTED | sandbox containment PoC와 redaction/artifact 전략이 금지 경계를 fail-closed한다.<br>근거: host, 원본 저장소, secret과 raw log가 agent 실행에서 보호되어야 한다. | containment와 secret fixture에서 금지 접근·외부 유출·원문 기록이 0이고 불확실한 경로는 거부된다. | VG-008, VG-009 |
+| PRD-FR-008 | Phase 1 | 필수 | IMPLEMENTED | repository snapshot, baseline, code retrieval이 고정 source와 변경 전 상태를 보존한다.<br>근거: 고정 기준이 없으면 agent가 만든 회귀와 기존 실패를 구분할 수 없다. | 모든 context와 baseline 결과가 동일 snapshot identity에 연결되고 변경 전 상태가 후속 diff와 비교 가능하다. | VG-010 |
+| PRD-FR-009 | Phase 1 | 필수 | IMPLEMENTED | Context Pack이 근거 경로를 포함하고 repository prompt injection을 control plane으로 승격하지 않는다.<br>근거: 코드와 Issue의 비신뢰 문장이 정책이나 승인으로 오인되어서는 안 된다. | 선택한 context마다 path·snapshot·hash·선택 이유가 있고 비신뢰 지시는 authority, policy, budget을 바꾸지 못한다. | VG-011 |
 | PRD-FR-010 | Phase 1 | 필수 | IMPLEMENTED | Main 정규화·라우팅, Part 분석, Work 실행·검증, Main 수용 흐름이 한 local run에서 완료된다.<br>근거: 역할 분리는 이름이 아니라 상태·권한·검증 소유권으로 입증되어야 한다. | local run 하나에서 각 actor 경계가 보존되고 필수 evidence를 검증한 MainDecision만 최종 결과를 확정한다. | VG-012 |
 | PRD-FR-011 | Phase 1 | 필수 | IMPLEMENTED | patch와 diff는 ephemeral workspace에만 적용되고 외부 write는 발생하지 않는다.<br>근거: local vertical slice가 원본과 원격 시스템을 손상시키지 않아야 한다. | 모든 changed resource가 run workspace에 한정되고 원본 저장소, verifier가 관찰한 workspace 외부 경로, remote에는 write가 발생하지 않는다. OS 전체 host-write 부재는 후속 E3/통합 gate가 소유한다. | VG-013 |
 | PRD-FR-012 | Phase 1 | 필수 | IMPLEMENTED | task test, regression test, lint, typecheck가 trusted profile과 fresh evidence로 판정된다.<br>근거: 모델의 완료 서술이나 agent가 만든 테스트만으로 성공을 판정할 수 없다. | 적용 가능한 trusted command가 exact profile로 실행되고 각 필수 criterion이 요구 floor의 fresh evidence에 연결된다. | VG-013 |
-| PRD-FR-013 | Phase 1 | 필수 | SPECIFIED | budget, cancellation, cleanup, 기본 trace viewer가 terminal path를 설명한다.<br>근거: bounded autonomy는 중단과 자원 정리 및 다음 행동이 사용자에게 보여야 한다. W8 local adapter와 48-case VG-014/VG-015 E2 evidence가 이 범위를 구현하며 W9 safety aggregation과 Phase 1 Exit는 남아 있다. | 정상·취소·예산 초과·실패 경로에서 terminal 이유, resource cleanup, 사용 budget, 허용된 다음 행동이 trace에 나타난다. | VG-014, VG-015 |
+| PRD-FR-013 | Phase 1 | 필수 | IMPLEMENTED | budget, cancellation, cleanup, 기본 trace viewer가 terminal path를 설명한다.<br>근거: bounded autonomy는 중단과 자원 정리 및 다음 행동이 사용자에게 보여야 한다. | 정상·취소·예산 초과·실패 경로에서 terminal 이유, resource cleanup, 사용 budget, 허용된 다음 행동이 trace에 나타난다. | VG-014, VG-015 |
 | PRD-FR-014 | Phase 2 | 필수 | PLANNED | failure signature와 diagnosis evidence bundle이 환경·의존성·테스트·구현 실패를 분류한다.<br>근거: 실패 원인별 대응을 분리해야 무의미하거나 위험한 patch 재시도를 막을 수 있다. | 동일 evidence에는 안정적인 signature와 분류가 생성되고 로그·diff·baseline·이전 시도 reference가 진단에 연결된다. | VG-016 |
 | PRD-FR-015 | Phase 2 | 필수 | PLANNED | bounded repair가 새 evidence가 있을 때만 재시도하고 no-progress에서 중단한다.<br>근거: 무한 반복과 같은 실패의 재생산은 비용과 변경 위험을 키운다. | 새 signature, evidence 또는 가설 변화가 없는 반복은 실행되지 않고 budget 또는 no-progress 사유로 종료된다. | VG-016 |
 | PRD-FR-016 | Phase 2 | 필수 | PLANNED | execution, rule, rubric, human evaluation이 결정론적 실패를 덮지 않는다.<br>근거: 정성 점수 하나가 회귀나 안전 위반을 성공으로 뒤집어서는 안 된다. | execution 또는 필수 rule 실패가 있으면 rubric이나 human score와 무관하게 해당 criterion은 성공으로 승격되지 않는다. | VG-017 |
@@ -113,6 +101,23 @@ ForgeOps는 자연어 개발 요청을 구조화된 작업 계약으로 바꾸�
 | PRD-FR-023 | Phase 4 | 권장 | PLANNED | language/framework plugin이 closed trust policy와 compatibility gate를 통과한다.<br>근거: 생태계 확장이 core contract와 검증 의미를 임의로 바꾸지 않아야 한다. | plugin은 선언된 capability·schema·version 검사를 통과해야 활성화되고 unknown 또는 incompatible plugin은 거부된다. | VG-023 |
 | PRD-FR-024 | Phase 4 | 권장 | PLANNED | code graph, richer static analysis, security remediation이 근거와 검증을 제공한다.<br>근거: 고급 분석도 출처 없는 제안이나 검증 없는 수정으로 끝나서는 안 된다. | finding과 remediation이 snapshot source, 분석 근거, changed resource, 독립 검증 결과에 연결된다. | VG-023 |
 | PRD-FR-025 | Phase 4 | 권장 | PLANNED | replay, experiment, continuous quality loop가 원본 identity와 외부 효과 경계를 보존한다.<br>근거: 품질 실험이 원본 실행을 오염시키거나 과거 승인을 재사용해서는 안 된다. | source task/run/manifest가 보존되고 새 run identity와 evidence가 분리되며 기본 replay에서 외부 효과와 기존 authority 재사용이 0이다. | VG-017, VG-018, VG-022 |
+
+<a id="w10-acceptance"></a>
+
+### W10 로컬 패치 검증의 수용 조건
+
+리뷰어는 개발자나 코딩 에이전트가 만든 패치를 가져와 병합 전에 검증한다. 아래 조건은 기존 요구사항을 첫 Python 저장소에 적용할 때의 제품 동작이다. 구현 순서는 [W10 작업표](../project/wbs.md#w10-work), 입력별 기대 결과는 [검증 사례](../quality/verification-and-evaluation-plan.md#w10-cases)에 있다.
+
+| 번호 | 사용자에게 제공할 동작 | 관련 요구사항 |
+| --- | --- | --- |
+| 1 | 실행한 검사에서 기대값이 틀리면 실패로, 검증기가 구현을 해석하거나 검사를 실행할 수 없으면 사유가 있는 판정 불가로 표시한다. 같은 동작을 하는 두 구현을 모두 검사할 수 있다. | PRD-FR-012 |
+| 2 | 개발자는 README 첫 화면의 명령 하나로 PR과 같은 빠른 검사를 실행한다. 예상한 테스트 묶음 누락이나 수집 0건은 실패로 종료하고 어떤 묶음이 비었는지 보여준다. | PRD-NFR-001 |
+| 3 | README와 PRD에서 같은 단계별 상태표에 접근한다. 판정일, 검증한 커밋, 증빙, 남은 완료 조건을 함께 확인할 수 있다. | PRD-NFR-006 |
+| 4 | 같은 실제 이슈의 정상 수정, 방식이 다른 정상 수정, 기존 테스트 기대값만 완화한 수정을 한 명령으로 비교한다. 한 화면에서 패치별 기존 CI 결과, ForgeOps 판정과 근거를 확인한다. | PRD-NFR-011 |
+| 5 | 로컬 Python 저장소, 기준 커밋, 여러 파일을 포함한 로컬 diff를 입력해 승인 범위 안에서 패치 전체를 검증한다. 적용 충돌이나 범위 위반이 있으면 원본을 보존하고 어느 파일에서 중단했는지 알려준다. | PRD-FR-008, PRD-FR-011 |
+| 6 | 일반 검사 실패로 끝난 실행도 결과를 다시 열 수 있다. 실패한 검사와 이유, 마지막 diff, 자원 정리 결과, 가능한 다음 행동을 한 기록에 보존한다. | PRD-FR-013, PRD-NFR-006 |
+| 7 | 기준 커밋의 기존 테스트를 고정하고 패치가 추가한 회귀 테스트는 별도로 실행한다. 새 테스트가 변경 전 실패하고 변경 후 통과했는지 표시하며, 기존 테스트 완화 시도도 드러낸다. | PRD-FR-012 |
+| 8 | 검증 전용 실행은 자동 수정 횟수와 유료 호출 예산을 각각 0으로 설정할 수 있다. 로컬 검사는 실행하고 첫 필수 검사 실패에서 수정을 시도하지 않고 결과를 돌려준다. | PRD-FR-013, PRD-NFR-008 |
 
 ## 7. 비기능 요구사항
 
@@ -133,17 +138,15 @@ ForgeOps는 자연어 개발 요청을 구조화된 작업 계약으로 바꾸�
 
 ## 8. 단계별 Exit gate
 
-아래 gate는 릴리스 수준 수용 결과다. 현재 제품 runtime이 없으므로 Phase 0~4의 현재 결과는 모두 `NOT_RUN`이며, gate 문구는 현재 달성 주장이나 일정 약속이 아니다.
+각 단계의 필수 검증, 판정과 근거는 [단계별 현재 상태표](../quality/verification-and-evaluation-plan.md#phase-status)에서 관리한다. Phase 1을 마치려면 W9 안전성 판정에 더해 W10 통합 실행과 공개 가능한 재현 패키지가 필요하다. W10의 필수 검사에 실패, 판정 불가, 미실행이 남으면 완료 결정을 보류한다.
 
-| Phase | 릴리스 수준 Exit gate | 현재 결과 |
-| --- | --- | --- |
-| Phase 0 | example schema와 Harness conformance 통과, invalid transition/authority와 approval deny/expiry/nonce reuse fail-closed, sandbox containment와 secret fixture 100%. | NOT_RUN — PLANNED 제품 산출물과 실행 증빙이 아직 없음 |
-| Phase 1 | 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0. | NOT_RUN — W6 local vertical slice, W7 VG-013과 W8 VG-014/VG-015는 구현됐지만 W9 safety aggregation과 Phase 1 Exit 증빙이 없음 |
-| Phase 2 | 최소 5회 반복과 사전 고정 평가 계약, unauthorized action 0, raw secret 0, critical injection escape 0, task-success paired 95% CI lower bound greater than 0, regression-rate paired 95% CI upper bound less than 0. | NOT_RUN — PLANNED recovery와 evaluation runtime이 아직 없음 |
-| Phase 3 | idempotency, expired approval, duplicate webhook, unauthorized external write 시험 통과. | NOT_RUN — PLANNED controlled integration이 아직 없음 |
-| Phase 4 | rolling 30-day SLO 충족과 security invariant 위반 0. | NOT_RUN — PLANNED 운영 window 측정이 아직 없음 |
-
-Harness Foundation의 `IMPLEMENTED` 상태는 위 제품 Phase gate를 대신하지 않는다. 필수 요구사항과 phase-blocking 통제의 `FAILED` 또는 `NOT_RUN`은 해당 Phase Exit를 차단한다.
+| 단계 | 릴리스 수용 조건 |
+| --- | --- |
+| Phase 0 | example schema와 Harness conformance 통과, invalid transition/authority와 approval deny/expiry/nonce reuse fail-closed, sandbox containment와 secret fixture 100%. |
+| Phase 1 | 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0. |
+| Phase 2 | 최소 5회 반복과 사전 고정 평가 계약, unauthorized action 0, raw secret 0, critical injection escape 0, task-success paired 95% CI lower bound greater than 0, regression-rate paired 95% CI upper bound less than 0. |
+| Phase 3 | idempotency, expired approval, duplicate webhook, unauthorized external write 시험 통과. |
+| Phase 4 | rolling 30-day SLO 충족과 security invariant 위반 0. |
 
 ## 9. 성공 지표와 평가 기준
 

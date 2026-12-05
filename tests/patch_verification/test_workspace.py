@@ -1,4 +1,7 @@
+import hashlib
+import json
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 import unittest
@@ -56,3 +59,27 @@ class VerificationInputTests(unittest.TestCase):
         with self.assertRaises(LocalPatchError) as caught:
             self.inputs("tests/__init__.py")
         self.assertEqual("TEST_SUPPORT_CHANGED", caught.exception.code)
+
+    def test_cli_keeps_rejected_diff_and_reason_in_a_reopenable_run(self):
+        self.write("tests/test_existing.py", "assert True")
+        diff = self.git("diff", "--binary")
+        with tempfile.TemporaryDirectory() as tmp:
+            parent = Path(tmp)
+            patch = parent / "candidate.diff"
+            patch.write_bytes(diff)
+            output = parent / "run"
+            cli = [sys.executable, "-B", "-m", "tools.patch_verification"]
+            result = subprocess.run([*cli, "verify", "--repo", str(self.repo), "--base", self.base,
+                                     "--patch", str(patch), "--allow", "tests/test_existing.py",
+                                     "--output", str(output)], capture_output=True)
+            self.assertEqual(1, result.returncode, result.stderr)
+            shown = subprocess.check_output([*cli, "show", str(output)])
+            report = json.loads(shown)
+            self.assertEqual("POLICY_BLOCKED", report["status"])
+            self.assertEqual("PROTECTED_TEST_CHANGED", report["reason"])
+            self.assertEqual("tests/test_existing.py", report["path"])
+            self.assertEqual("REMOVED", report["cleanup"]["git_workspace"])
+            self.assertEqual(diff, (output / report["last_diff"]).read_bytes())
+            self.assertEqual(hashlib.sha256(diff).hexdigest(), report["patch_sha256"])
+            self.assertEqual([], report["checks"])
+            self.assertEqual("REVIEW_PATCH", report["next_action"])

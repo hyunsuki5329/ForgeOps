@@ -1,0 +1,138 @@
+"""Verify a local diff or reopen the record of a previous verification."""
+
+import argparse
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import sys
+import time
+
+from tools.lifecycle_trace.budget import BudgetController, BudgetLimits
+from tools.lifecycle_trace.model import LifecycleError, atomic_write_bytes, atomic_write_json
+from .container import IMAGE, run_suite
+from .local_diff import LocalPatchError, _git, prepare_patch
+from .model import sha256_bytes
+from .verdict import compare_checks
+from .workspace import verification_inputs
+
+
+POLICY_REASONS = {"PROTECTED_TEST_CHANGED", "TEST_SUPPORT_CHANGED", "VERIFICATION_PROFILE_CHANGED",
+                  "PATCH_RESOURCE_UNAUTHORIZED", "PATCH_RESOURCE_INVALID"}
+NEXT = {"PASSED": "REVIEW_RESULT", "FAILED": "REVIEW_FAILED_CHECK", "POLICY_BLOCKED": "REVIEW_PATCH",
+        "BASELINE_BLOCKED": "REVIEW_BASELINE", "INCONCLUSIVE": "REVIEW_CHECK_ENVIRONMENT"}
+
+
+def _checks(inputs, test_dir, report, budget):
+    runs = {}
+    stages = (("existing_before", inputs.baseline), ("existing_after", inputs.changed),
+              ("regression_before", inputs.baseline), ("regression_after", inputs.changed))
+    for name, snapshot in stages:
+        added = inputs.regressions if name.startswith("regression_") else {}
+        if name == "regression_before" and not added:
+            return {"status": "INCONCLUSIVE", "reason": "REGRESSION_TEST_MISSING"}
+        budget.reserve("command_calls")
+        check = run_suite(snapshot | added, test_dir, list(added))
+        report["checks"].append({"check": name, **check})
+        if check["cleanup"] == "CLEANUP_UNCONFIRMED":
+            return {"status": "INCONCLUSIVE", "reason": "CLEANUP_UNCONFIRMED"}
+        if check["reason"] != "CHECK_EXECUTED":
+            return {"status": "INCONCLUSIVE", "reason": check["reason"]}
+        cases = runs[name] = check["cases"]
+        if "UNAVAILABLE" in cases.values():
+            return {"status": "INCONCLUSIVE", "reason": "TEST_EXECUTION_UNAVAILABLE"}
+        if name == "existing_before":
+            if "FAIL" in cases.values():
+                return {"status": "BASELINE_BLOCKED", "reason": "EXISTING_BASELINE_FAILED"}
+            if "PASS" not in cases.values():
+                return {"status": "INCONCLUSIVE", "reason": "NO_TESTS_EXECUTED"}
+        if name == "existing_after":
+            partial = compare_checks(runs)
+            if partial["reason"] != "NO_TESTS_EXECUTED":
+                return partial
+    return compare_checks(runs)
+
+
+def _output_directory(repo, output):
+    destination = output.resolve()
+    protected = {repo.resolve()}
+    for flag in ("--show-toplevel", "--absolute-git-dir", "--git-common-dir"):
+        found = _git(repo, "rev-parse", "--path-format=absolute", flag)
+        if not found.returncode:
+            protected.add(Path(os.fsdecode(found.stdout.rstrip(b"\r\n"))).resolve())
+    if any(destination.is_relative_to(root) for root in protected):
+        raise LocalPatchError("OUTPUT_INSIDE_SOURCE")
+    destination.mkdir(mode=0o700, exist_ok=False)
+    return destination
+
+
+def verify(args):
+    limits = BudgetLimits(600000, 1, 8, 4, args.max_repairs, args.max_cost_microunits)
+    budget = BudgetController(limits, clock_ms=lambda: time.monotonic_ns() // 1_000_000)
+    destination = _output_directory(args.repo, args.output)
+    report = {"profile": "python-unittest", "mode": "verify-only", "image": IMAGE,
+              "base": args.base, "checks": [], "cleanup": {"git_workspace": "NOT_CREATED"},
+              "started_at": datetime.now(timezone.utc).isoformat(), "last_diff": None}
+    private = None
+    try:
+        with args.patch.open("rb") as handle:
+            diff = handle.read(8 * 1024**2 + 1)
+        if len(diff) > 8 * 1024**2:
+            raise LocalPatchError("PATCH_INPUT_TOO_LARGE")
+        atomic_write_bytes(destination / "last.diff", diff)
+        report.update(last_diff="last.diff", patch_sha256=sha256_bytes(diff))
+        with prepare_patch(args.repo, args.base, diff, args.allow) as prepared:
+            private = prepared.git_dir
+            report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,
+                          changed_paths=list(prepared.paths))
+            inputs = verification_inputs(prepared, args.test_dir)
+            report.update(_checks(inputs, args.test_dir, report, budget))
+    except LocalPatchError as error:
+        report.update(status="POLICY_BLOCKED" if error.code in POLICY_REASONS else "INCONCLUSIVE",
+                      reason=error.code, path=error.path)
+    except LifecycleError as error:
+        report.update(status="INCONCLUSIVE", reason=error.code)
+    except OSError:
+        report.update(status="INCONCLUSIVE", reason="LOCAL_IO_UNAVAILABLE")
+    if private is not None:
+        cleanup = "CLEANUP_UNCONFIRMED" if private.exists() else "REMOVED"
+        report["cleanup"]["git_workspace"] = cleanup
+        if cleanup == "CLEANUP_UNCONFIRMED":
+            report.update(status="INCONCLUSIVE", reason=cleanup, cleanup_path=str(private))
+    report.update(next_action=NEXT[report["status"]], budget=budget.snapshot(),
+                  finished_at=datetime.now(timezone.utc).isoformat())
+    atomic_write_json(destination / "result.json", report)
+    print(f"{report['status']} {report['reason']}  {destination / 'result.json'}")
+    return {"PASSED": 0, "FAILED": 1, "POLICY_BLOCKED": 1}.get(report["status"], 2)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    verbs = parser.add_subparsers(dest="command", required=True)
+    run = verbs.add_parser("verify")
+    run.add_argument("--repo", type=Path, required=True)
+    run.add_argument("--base", required=True)
+    run.add_argument("--patch", type=Path, required=True)
+    run.add_argument("--allow", required=True, action="append", metavar="PATH")
+    run.add_argument("--output", type=Path, required=True, help="new run directory outside the source")
+    run.add_argument("--test-dir", default="tests")
+    run.add_argument("--max-repairs", type=int, default=0)
+    run.add_argument("--max-cost-microunits", type=int, default=0)
+    view = verbs.add_parser("show")
+    view.add_argument("output", type=Path)
+    args = parser.parse_args()
+    try:
+        if args.command == "show":
+            report = json.loads((args.output / "result.json").read_text(encoding="utf-8"))
+            print(json.dumps(report, ensure_ascii=True, indent=2))
+            return 0
+        return verify(args)
+    except (LocalPatchError, LifecycleError) as error:
+        print(error.code, file=sys.stderr)
+    except (OSError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

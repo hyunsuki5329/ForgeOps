@@ -9,9 +9,9 @@ import subprocess
 import sys
 import tempfile
 
-from tools.lifecycle_trace.model import atomic_write_json
+from tools.lifecycle_trace.model import atomic_write_bytes, atomic_write_json
 from .container import IMAGE
-from .comparison import ci_summary
+from .comparison import ci_summary, render_comparison
 from .live_ci import build_image, run_coverage
 from .local_diff import prepare_patch
 from .workspace import changed_files
@@ -83,6 +83,7 @@ def main():
                          "upstream_ci": upstream, "live_ci": live,
                          "exit_code": proc.returncode, "checks": [
                              {"check": item["check"], "count": len(item["cases"]),
+                              "passed": sum(value == "PASS" for value in item["cases"].values()),
                               "failed": [key for key, value in item["cases"].items() if value == "FAIL"],
                               "unavailable": [key for key, value in item["cases"].items() if value == "UNAVAILABLE"],
                               "diagnostics": item.get("diagnostics", {}),
@@ -94,10 +95,12 @@ def main():
         producer.update(run_id=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"])
     atomic_write_json(output / "comparison.json", {"issue": UPSTREAM.removesuffix(".git") + "/issues/1358", "producer": producer,
                       "base": BASE, "verifier_image": IMAGE, "results": rows})
+    atomic_write_bytes(output / "comparison.html", render_comparison(rows, BASE).encode("utf-8"))
     for row in rows:
         print(f"{row['patch']:10} make coverage={row['live_ci']['status']:8} "
               f"upstream CI matrix={row['upstream_ci']['status']:8} "
-              f"ForgeOps={row['status']:15} {row['reason']}  {row['checks']}")
+              f"ForgeOps={row['status']:15} {row['reason']}")
+    print("Comparison:", output / "comparison.html")
     return int(not comparison_succeeded(rows))
 
 

@@ -2,6 +2,15 @@ import unittest
 
 
 class CiComparisonTests(unittest.TestCase):
+    def test_comparison_view_shows_live_and_recorded_ci_next_to_the_verdict(self):
+        from tools.patch_verification.comparison import render_comparison
+        row = {"patch": "direct", "live_ci": {"status": "PASSED"}, "upstream_ci": {"status": "PASSED"},
+               "status": "FAILED", "reason": "<unexpected>", "checks": []}
+        html = render_comparison([row], "b" * 40)
+        for value in ("make coverage", "Upstream CI", "ForgeOps", "FAILED", "&lt;unexpected&gt;", 'href="direct/view.html"'):
+            self.assertIn(value, html)
+        self.assertNotIn("<unexpected>", html)
+
     def test_live_ci_unavailable_blocks_a_complete_comparison(self):
         from tools.patch_verification.demo import comparison_succeeded
         rows = [{"patch": label, "status": status, "reason": reason, "exit_code": code,

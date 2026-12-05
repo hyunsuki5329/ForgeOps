@@ -215,6 +215,16 @@ project_profile:
       cwd: "."
       evidence_tier: E3
       required: true
+    - id: package-integrity
+      command: python -m tools.patch_verification.portfolio package-integrity --inputs artifacts/runtime/w10-demo --package artifacts/portfolio/issue-1358.zip --result artifacts/verification/vg-024-package-integrity-result.json
+      cwd: "."
+      evidence_tier: E2
+      required: true
+    - id: redaction-license-scan
+      command: python -m tools.patch_verification.portfolio redaction-license-scan --inputs artifacts/runtime/w10-demo --package artifacts/portfolio/issue-1358.zip --result artifacts/verification/vg-024-redaction-license-scan-result.json
+      cwd: "."
+      evidence_tier: E2
+      required: true
   protected_resources:
     - .git/**
     - .env
@@ -301,6 +311,10 @@ project_profile:
             - phase1-security-negative
             - phase1-evidence-freshness
             - phase1-safety-gate
+        - id: forgeops-public-safe-package
+          command_ids:
+            - package-integrity
+            - redaction-license-scan
       validation_discovery:
         - pyproject.toml
         - uv.lock

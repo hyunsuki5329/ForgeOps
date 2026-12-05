@@ -68,11 +68,11 @@
   "evidence_tier": "E2",
   "gate_id": "VG-013",
   "input_hashes": {
-    "profile_source": "6be352eff5ee7ddf37e96e2e790ea95351732d1731280d5c0e5b4d47d68d024a",
+    "profile_source": "6b1bbf4152dd8698e20ff82606cd403a298efdc57c961727eb48bb729888bf47",
     "schema": "e76413cea2fc1007315c1c36740e1ecaa292197ed76b9be2b9a23fe25189d30b",
     "suite": "c7f451850a8eaca964ba322e9144898a0e585e7444f14b75007b8d924546cc0e"
   },
-  "observed_at": "2026-08-30T02:25:25Z",
+  "observed_at": "2026-12-05T19:51:45Z",
   "profile_digest": "cf779479dd356af4006bc3862e179174f724cde3dceed7c02b72970a97f49cdb",
   "profile_id": "forgeops-patch-verification",
   "result_version": "1.0",

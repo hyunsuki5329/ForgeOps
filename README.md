@@ -12,7 +12,7 @@ python -m tools.check
 
 ### Python 패치 검증
 
-Git과 rootless Podman이 있는 Linux에서 다음 한 줄로 [이슈 1358의 세 패치](fixtures/more-itertools-1358/)를 비교합니다. 첫 실행은 고정 커밋과 검사 이미지를 받습니다. 패치별로 같은 diff에서 관찰한 upstream CI와 이번 ForgeOps 판정, 이유, 결과 디렉터리를 출력합니다. upstream CI는 [6개 Python 환경에서 측정한 기록](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950)을 기준 커밋·트리·diff 해시로 대조합니다.
+Git과 rootless Podman이 있는 Linux에서 다음 한 줄로 [이슈 1358의 세 패치](fixtures/more-itertools-1358/)를 비교합니다. 첫 실행은 고정 커밋과 검사 이미지를 받고 CI 도구를 준비합니다. 각 패치에서 upstream의 `make coverage`와 ForgeOps를 별도로 실행해 결과와 이유를 출력합니다. 함께 표시하는 [6개 Python 환경의 기존 CI 결과](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950)는 기준 커밋·트리·diff 해시가 일치하는 관측값입니다.
 
 ```sh
 python -m tools.patch_verification.demo

@@ -66,6 +66,13 @@ def _read_blobs(patch: PreparedPatch, oids: set[str]) -> dict[str, bytes]:
     return blobs
 
 
+def changed_files(patch: PreparedPatch) -> dict[str, bytes]:
+    """Read the exact candidate tree for the separate upstream CI comparison."""
+    entries = _tree_entries(patch, patch.changed_tree)
+    blobs = _read_blobs(patch, set(entries.values()))
+    return {name: blobs[oid] for name, oid in entries.items()}
+
+
 def verification_inputs(patch: PreparedPatch, test_dir: str) -> VerificationInputs:
     """Keep the original test suite byte-identical and stage new tests separately."""
     prefix = _resource(test_dir).rstrip("/") + "/"

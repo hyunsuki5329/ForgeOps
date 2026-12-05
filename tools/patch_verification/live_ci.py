@@ -1,0 +1,67 @@
+"""Run the pinned issue's original make target on the exact candidate tree."""
+
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import uuid
+
+from .container import _archive, _command, _limit_result_file, _remove
+
+
+def build_image() -> str | None:
+    if sys.platform != "linux":
+        return None
+    context = Path(__file__).with_name("upstream_image")
+    try:
+        info = _command("info", "--format", "{{.Host.Security.Rootless}}", stdout=subprocess.PIPE)
+        if info.returncode or info.stdout.strip() != b"true":
+            return None
+        with tempfile.TemporaryDirectory(prefix="forgeops-ci-image-") as tmp:
+            iidfile = Path(tmp) / "image-id"
+            proc = subprocess.run(["podman", "build", "--pull=never", "--iidfile", iidfile,
+                                   "-f", context / "Containerfile", context], timeout=300)
+            if proc.returncode:
+                return None
+            value = iidfile.read_text(encoding="ascii").strip().removeprefix("sha256:")
+            return value if re.fullmatch(r"[0-9a-f]{64}", value) else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+
+
+def run_coverage(image, files):
+    result = {"command": "make coverage", "status": "NOT_RUN", "image": image,
+              "cleanup": "NOT_CREATED", "exit_code": None}
+    if image is None:
+        return result
+    name = "forgeops-ci-" + uuid.uuid4().hex
+    try:
+        if _command("volume", "create", name, stdout=subprocess.DEVNULL).returncode:
+            return result
+        if _command("volume", "import", name, "-", data=_archive(files), stdout=subprocess.DEVNULL).returncode:
+            return result
+        with tempfile.TemporaryFile() as log:
+            proc = _command("run", "--name", name, "--pull=never", "--network=none", "--read-only",
+                            "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000",
+                            "--pids-limit=128", "--memory=512m", "--cpus=1", "--http-proxy=false",
+                            "--log-driver=none", "--volume", name + ":/workspace:ro,nocopy",
+                            "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m", "--workdir=/workspace",
+                            "--env", "COVERAGE_CORE=sysmon", "--env", "COVERAGE_FILE=/tmp/.coverage",
+                            "--env", "PIP_NO_INDEX=1", "--env", "PIP_DISABLE_PIP_VERSION_CHECK=1",
+                            "--env", "PYTHONDONTWRITEBYTECODE=1", "--env", "HOME=/tmp",
+                            "--entrypoint=make", image, "coverage", timeout=180,
+                            preexec_fn=_limit_result_file, stdout=log)
+            log.seek(0)
+            output = log.read(2 * 1024 * 1024).decode(errors="replace")
+            total = re.search(r"^TOTAL\s+.*?\b(\d+)%\s*$", output, re.MULTILINE)
+            result.update(exit_code=proc.returncode, coverage_percent=int(total[1]) if total else None)
+            if proc.returncode == 0 and total:
+                result["status"] = "PASSED"
+            elif 0 < proc.returncode < 125:
+                result["status"] = "FAILED"
+    except (OSError, subprocess.TimeoutExpired):
+        return result
+    finally:
+        result["cleanup"] = _remove(name)
+    return result

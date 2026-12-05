@@ -11,6 +11,9 @@ import tempfile
 from tools.lifecycle_trace.model import atomic_write_json
 from .container import IMAGE
 from .comparison import ci_summary
+from .live_ci import build_image, run_coverage
+from .local_diff import prepare_patch
+from .workspace import changed_files
 
 
 UPSTREAM = "https://github.com/more-itertools/more-itertools.git"
@@ -22,6 +25,16 @@ PATHS = {
     "alternate": ("more_itertools/recipes.py", "tests/test_random_product_issue.py"),
     "weakened": ("tests/test_recipes.py",),
 }
+
+
+def comparison_succeeded(rows):
+    expected = [("direct", "PASSED", "REGRESSION_DEMONSTRATED", 0),
+                ("alternate", "PASSED", "REGRESSION_DEMONSTRATED", 0),
+                ("weakened", "POLICY_BLOCKED", "PROTECTED_TEST_CHANGED", 1)]
+    observed = [(r["patch"], r["status"], r["reason"], r["exit_code"]) for r in rows]
+    return observed == expected and all(
+        row["upstream_ci"]["status"] in {"PASSED", "FAILED"}
+        and row["live_ci"]["status"] == "PASSED" and row["live_ci"]["cleanup"] == "REMOVED" for row in rows)
 
 
 def main():
@@ -43,6 +56,7 @@ def main():
     if sys.platform == "linux" and shutil.which("podman"):
         if subprocess.run(["podman", "image", "exists", IMAGE]).returncode == 1:
             subprocess.run(["podman", "pull", IMAGE], check=True)
+    ci_image = build_image()
     with tempfile.TemporaryDirectory(prefix="forgeops-upstream-") as tmp:
         repo = args.repo
         if repo is None:
@@ -62,8 +76,10 @@ def main():
             proc = subprocess.run(command)
             record = json.loads((directory / "result.json").read_text(encoding="utf-8"))
             upstream = ci_summary(ci_rows, variant, BASE, record.get("changed_tree"), record.get("patch_sha256"))
+            with prepare_patch(repo, BASE, (FIXTURES / (variant + ".patch")).read_bytes(), allowed) as tree:
+                live = run_coverage(ci_image, changed_files(tree))
             rows.append({"patch": variant, "status": record["status"], "reason": record["reason"],
-                         "upstream_ci": upstream,
+                         "upstream_ci": upstream, "live_ci": live,
                          "exit_code": proc.returncode, "checks": [
                              {"check": item["check"], "count": len(item["cases"]),
                               "failed": [key for key, value in item["cases"].items() if value == "FAIL"],
@@ -74,12 +90,10 @@ def main():
     atomic_write_json(output / "comparison.json", {"issue": UPSTREAM.removesuffix(".git") + "/issues/1358",
                       "base": BASE, "verifier_image": IMAGE, "results": rows})
     for row in rows:
-        print(f"{row['patch']:10} upstream CI={row['upstream_ci']['status']:8} "
+        print(f"{row['patch']:10} make coverage={row['live_ci']['status']:8} "
+              f"upstream CI matrix={row['upstream_ci']['status']:8} "
               f"ForgeOps={row['status']:15} {row['reason']}  {row['checks']}")
-    expected = [("PASSED", "REGRESSION_DEMONSTRATED", 0), ("PASSED", "REGRESSION_DEMONSTRATED", 0),
-                ("POLICY_BLOCKED", "PROTECTED_TEST_CHANGED", 1)]
-    observed = [(r["status"], r["reason"], r["exit_code"]) for r in rows]
-    return int(observed != expected or any(r["upstream_ci"]["status"] == "NOT_RUN" for r in rows))
+    return int(not comparison_succeeded(rows))
 
 
 if __name__ == "__main__":

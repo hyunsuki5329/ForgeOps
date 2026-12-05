@@ -2,6 +2,20 @@ import unittest
 
 
 class CiComparisonTests(unittest.TestCase):
+    def test_live_ci_unavailable_blocks_a_complete_comparison(self):
+        from tools.patch_verification.demo import comparison_succeeded
+        rows = [{"patch": label, "status": status, "reason": reason, "exit_code": code,
+                 "upstream_ci": {"status": "PASSED"}, "live_ci": {"status": "PASSED", "cleanup": "REMOVED"}}
+                for label, status, reason, code in [
+                    ("direct", "PASSED", "REGRESSION_DEMONSTRATED", 0),
+                    ("alternate", "PASSED", "REGRESSION_DEMONSTRATED", 0),
+                    ("weakened", "POLICY_BLOCKED", "PROTECTED_TEST_CHANGED", 1)]]
+        self.assertTrue(comparison_succeeded(rows))
+        rows[0]["live_ci"]["status"] = "NOT_RUN"
+        self.assertFalse(comparison_succeeded(rows))
+        rows[0]["live_ci"].update(status="PASSED", cleanup="CLEANUP_UNCONFIRMED")
+        self.assertFalse(comparison_succeeded(rows))
+
     def test_missing_version_and_different_patch_never_count_as_complete(self):
         from tools.patch_verification.comparison import ci_summary
         example = {"patch": "direct", "matrix_python": "3.12", "patch_sha256": "a" * 64,

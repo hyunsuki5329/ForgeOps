@@ -1,0 +1,4 @@
+FROM ghcr.io/hyunsuki5329/forgeops-e3@sha256:48f1f12f5856955b6015529977154ddfb481f1778dd2992ab79d9bd625ce8680
+USER root
+RUN apk add --no-cache make && python3 -m pip install --no-cache-dir coverage==7.18.0 ruff==0.17.6
+USER 1000:1000

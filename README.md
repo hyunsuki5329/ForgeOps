@@ -4,6 +4,12 @@ ForgeOps는 AI 에이전트가 소프트웨어 작업을 수행할 때 필요한
 
 [단계별 현재 상태와 검증 근거](docs/quality/verification-and-evaluation-plan.md#phase-status) · [W10 개발 순서와 완료 조건](docs/project/wbs.md#w10-work)
 
+저장소 루트에서 Python 3.11 이상 환경에 `python -m pip install -r requirements-check.txt`로 검사 도구를 설치합니다. 로컬과 PR에서 다음 명령으로 같은 테스트 묶음을 실행합니다. 필수 묶음이 빠지거나 수집된 테스트가 0개이면 실패한 묶음 이름을 출력합니다.
+
+```sh
+python -m tools.check
+```
+
 ## ForgeOps란?
 
 에이전트 기반 개발 자동화에서는 “무엇을 만들 것인가”와 “어떤 권한으로 어떻게 실행할 것인가”를 분리해야 합니다. ForgeOps는 이 경계를 계약으로 고정하고, 승인된 실행과 검증 결과만 신뢰할 수 있는 기록으로 남기도록 설계합니다.

@@ -47,6 +47,15 @@ COMMAND_CASES = {
 
 
 class LifecycleTraceContractTests(unittest.TestCase):
+    def test_zero_repair_and_cost_budgets_are_valid_schema_inputs(self):
+        schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
+        validator = Draft202012Validator(schema["$defs"]["limits"])
+        limits = dict(time_ms=10, tokens=1, tool_calls=1, command_calls=1,
+                      repair_attempts=0, cost_microunits=0)
+        self.assertEqual([], list(validator.iter_errors(limits)))
+        for name in limits:
+            self.assertFalse(validator.is_valid(dict(limits, **{name: -1})))
+
     def test_schema_and_exact_catalog_are_closed(self):
         schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
         suite = json.loads(SUITE.read_text(encoding="utf-8"))

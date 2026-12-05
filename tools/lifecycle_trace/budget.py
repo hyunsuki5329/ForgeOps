@@ -7,6 +7,11 @@ from typing import Callable
 from .model import CANONICAL_NAME, CANONICAL_REF, SHA256, LifecycleError, canonical_hash
 
 
+def valid_budget_limit(dimension: str, value: object) -> bool:
+    minimum = 0 if dimension in {"repair_attempts", "cost_microunits"} else 1
+    return type(value) is int and value >= minimum
+
+
 @dataclass(frozen=True)
 class BudgetLimits:
     time_ms: int
@@ -17,8 +22,7 @@ class BudgetLimits:
     cost_microunits: int
 
     def __post_init__(self) -> None:
-        if any(not isinstance(value, int) or isinstance(value, bool) or value <= 0
-               for value in self.__dict__.values()):
+        if any(not valid_budget_limit(key, value) for key, value in vars(self).items()):
             raise LifecycleError("BUDGET_INPUT_INVALID")
 
 

@@ -6,6 +6,7 @@ import html
 import json
 import re
 
+from .budget import valid_budget_limit
 from .model import CANONICAL_NAME, CANONICAL_REF, LifecycleError, canonical_hash
 
 
@@ -158,9 +159,8 @@ class TraceManifest:
                        or self.budget["usage"][key] < 0 for key in BUDGET_DIMENSIONS)
                 or not isinstance(self.budget["limits"], dict)
                 or set(self.budget["limits"]) != set(BUDGET_DIMENSIONS)
-                or any(not isinstance(self.budget["limits"][key], int)
-                       or isinstance(self.budget["limits"][key], bool)
-                       or self.budget["limits"][key] <= 0 for key in BUDGET_DIMENSIONS)):
+                or any(not valid_budget_limit(key, self.budget["limits"][key])
+                       for key in BUDGET_DIMENSIONS)):
             raise LifecycleError("TRACE_MANIFEST_INVALID")
         if self._manifest_hash != canonical_hash(self._body()):
             raise LifecycleError("TRACE_MANIFEST_INVALID")

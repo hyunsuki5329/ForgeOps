@@ -30,8 +30,8 @@
         "tokens": {"type": "integer", "minimum": 1},
         "tool_calls": {"type": "integer", "minimum": 1},
         "command_calls": {"type": "integer", "minimum": 1},
-        "repair_attempts": {"type": "integer", "minimum": 1},
-        "cost_microunits": {"type": "integer", "minimum": 1}
+        "repair_attempts": {"type": "integer", "minimum": 0},
+        "cost_microunits": {"type": "integer", "minimum": 0}
       }
     },
     "identities": {

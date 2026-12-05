@@ -93,7 +93,7 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 **W9 execution boundary — WBS-026~WBS-028:** W9은 23개 명령의 닫힌 레지스트리, WBS-026의 20개 security-negative 부분집합과 WBS-027/WBS-028의 19개 필수 증빙 부분집합을 구현한다. protected `main`의 동일 SHA에서 2-job Linux E3 workflow를 실행하고 서명·source identity·freshness를 검증한 증빙-only 변경이 반영되어 세 WBS는 `WBS_DONE`이다. 이 경계는 WBS-029~WBS-032, VG-024와 Phase 1 Exit를 완료로 만들지 않는다.
 
 **W9 Stage A implementation note:** 닫힌 레지스트리, 20개 security-negative reducer, 19개 required-evidence freshness reducer, 재감사형 safety decision, 정적 Markdown/HTML scorecard와 versioned public artifact verifier가 구현됐다. 19개 필수 증빙은 VG-008/VG-009의 E3 5개와 VG-010~VG-015/VG-023의 E2 이상 14개로 구성되며, READY에는 blockers와 unauthorized execution, approval bypass, containment/egress escape, injection acceptance, raw-secret occurrence, cleanup failure, evidence-integrity failure, external write가 모두 0이어야 한다. Stage B의 protected-main 실행과 서명 artifact 검증·import 결과는 아래 W9 acceptance가 소유한다.
-| WBS-029 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 5.0 | WBS-028 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006, PRD-NFR-008, PRD-NFR-011 | local vertical slice demonstration | local vertical slice demonstration이 한 고정 snapshot에서 Main→Part→Work→Main, patch, trusted verification, cancellation/cleanup과 trace를 외부 write 없이 재현해 VG-010~VG-015 조건을 충족한다. 수용 조건 1·5·6·7·8을 실제 Python 저장소의 로컬 diff에 적용한다. 실패 기록과 자원 정리까지 재현한다. | VG-010, VG-011, VG-012, VG-013, VG-014, VG-015 | test, runtime, render |
+| WBS-029 | Phase 1 Exit | W10 | WBS_IN_PROGRESS | 5.0 | WBS-028 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006, PRD-NFR-008, PRD-NFR-011 | local vertical slice demonstration | local vertical slice demonstration이 한 고정 snapshot에서 Main→Part→Work→Main, patch, trusted verification, cancellation/cleanup과 trace를 외부 write 없이 재현해 VG-010~VG-015 조건을 충족한다. 수용 조건 1·5·6·7·8을 실제 Python 저장소의 로컬 diff에 적용한다. 실패 기록과 자원 정리까지 재현한다. | VG-010, VG-011, VG-012, VG-013, VG-014, VG-015 | test, runtime, render |
 | WBS-030 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 3.0 | WBS-029 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006 | regression run and Phase 1 Exit report | regression run and Phase 1 Exit report가 VG-008~VG-015와 VG-023의 fresh 결과 및 잔여 위험을 집계하고 VG-024는 WBS-031 완료 전 선행 미충족으로 명시하여 조기 Exit를 선언하지 않는다. 수용 조건 2의 README 명령과 PR 검사가 같은 테스트를 수집한다. 0건·묶음 누락 및 WBS-029의 실패 경로를 회귀 검사에 포함한다. | VG-008, VG-009, VG-010, VG-011, VG-012, VG-013, VG-014, VG-015, VG-023 | file, test, runtime |
 | WBS-031 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 3.0 | WBS-030 | PRD-NFR-004, PRD-NFR-006, PRD-NFR-011 | public-safe portfolio package | public-safe portfolio package가 공개 fixture, 재현 절차, redacted trace/diff, metrics, manifest hash와 license provenance를 포함하고 금지 정보 0으로 VG-024 조건을 충족하며 외부 게시 권한은 만들지 않는다. 수용 조건 4의 세 패치를 같은 이슈와 기준 커밋으로 재현하고 기존 CI와 ForgeOps 결과를 함께 제시한다. | VG-024 | file, diff, render, test |
 | WBS-032 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 1.0 | WBS-030, WBS-031 | PRD-NFR-006, PRD-NFR-011 | retrospective and next-phase decision record | retrospective and next-phase decision record가 WBS-030과 WBS-031 결과, VG-024 포트폴리오 gate, carry-over와 잔여 위험을 근거로 Phase 1 Exit 또는 재계획을 명시하고 Phase 2는 상위 마일스톤으로만 연결한다. 수용 조건 3의 단일 상태표와 W10의 8개 사례를 대조해 누락된 증빙, 잔여 위험과 Exit 결정을 기록한다. | VG-024 | file |
@@ -110,6 +110,15 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 - [ ] **WBS-030 · 회귀와 PR 검사 (2).** 예상 테스트 묶음을 등록하고, README의 로컬 명령과 PR용 빠른 워크플로가 같은 진입점을 사용하게 한다. 누락·0건일 때 비정상 종료하는지 확인한 후 등록된 회귀 검사를 재실행한다. E3 서명은 기존 protected-main 절차를 따른다.
 - [ ] **WBS-031 · 공개 재현 패키지 (4).** 이슈 원문 링크, 기준 커밋, 재배포 가능한 패치 세 개, 한 줄 실행법과 비교 화면을 묶는다. 제3자가 새 작업 공간에서 같은 세 판정을 재현한 결과와 공개 범위를 확인한다.
 - [ ] **WBS-032 · 상태와 Exit (3).** README·PRD의 진입 링크, 상태표의 검증일·커밋·증빙, 여덟 사례 결과를 대조한다. WBS-031의 VG-024 및 기존 필수 gate를 확인한 뒤 완료 또는 재계획을 기록한다.
+
+<a id="w10-progress"></a>
+
+#### W10 실행 기록
+
+| 범위 | 검증한 커밋과 재현 명령 | 관찰 결과와 남은 조건 |
+| --- | --- | --- |
+| WBS-029 · 수용 조건 5 | `21eea0b` · `python -m pytest -q tests/patch_verification/test_local_diff.py` | 원본 보존, 다중 파일 변경, 허용 범위 및 충돌 검사 3건 통과. [more-itertools #1358](https://github.com/more-itertools/more-itertools/issues/1358)의 upstream 변경을 `b5cbdc3`에 적용한 트리는 병합 커밋 `89a867c`의 트리 `c06ecf3`과 일치했다. 실행 결과 판정과 패치 세 종류 비교는 후속 검증 대상이다. |
+| WBS-030 준비 · 수용 조건 2 | `e9eeb0c` · `python -m pytest -q tests/foundation_conformance/test_checks.py` | 필수 묶음 누락, 수집 0건, 추가 묶음의 실패 전파 검사 3건 통과. README와 PR은 모두 `python -m tools.check`를 실행한다. |
 
 ## 5. Phase 2~4 상위 마일스톤
 

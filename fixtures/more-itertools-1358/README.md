@@ -9,3 +9,5 @@
 | weakened.patch | 기존 `RandomProductTests`의 길이 검사를 항상 만족하는 하한으로 완화한다. |
 
 세 패치는 이 데모를 위해 작성했다. upstream 코드 문맥에는 [MIT 라이선스](LICENSE.upstream)가 적용된다.
+
+기존 `TestConcurrentTee.test_concurrent_consumers`는 소비자 스레드 100개를 시작한다. 데모는 세 후보의 변경 전후에 같은 `python-unittest-threads` 프로필(128 PID, 메모리 512 MiB, CPU 1개)을 사용한다. 테스트 ID와 결과는 각 실행의 JSON에 기록된다.

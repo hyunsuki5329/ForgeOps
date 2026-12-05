@@ -11,7 +11,7 @@ import time
 
 from tools.lifecycle_trace.budget import BudgetController, BudgetLimits
 from tools.lifecycle_trace.model import LifecycleError, atomic_write_bytes, atomic_write_json
-from .container import IMAGE, run_suite
+from .container import IMAGE, PROFILES, run_suite
 from .local_diff import LocalPatchError, _git, prepare_patch
 from .model import sha256_bytes
 from .verdict import compare_checks
@@ -38,7 +38,7 @@ def _check_record(name, check):
     return {"check": name, **check, "status": status, "failed_tests": failed}
 
 
-def _checks(inputs, test_dir, report, budget):
+def _checks(inputs, test_dir, report, budget, profile="python-unittest"):
     runs = {}
     stages = (("existing_before", inputs.baseline), ("existing_after", inputs.changed),
               ("regression_before", inputs.baseline), ("regression_after", inputs.changed))
@@ -47,7 +47,7 @@ def _checks(inputs, test_dir, report, budget):
         if name == "regression_before" and not added:
             return {"status": "INCONCLUSIVE", "reason": "REGRESSION_TEST_MISSING"}
         budget.reserve("command_calls")
-        check = run_suite(snapshot | added, test_dir, list(added))
+        check = run_suite(snapshot | added, test_dir, list(added), profile)
         report["checks"].append(_check_record(name, check))
         if check["cleanup"] == "CLEANUP_UNCONFIRMED":
             return {"status": "INCONCLUSIVE", "reason": "CLEANUP_UNCONFIRMED"}
@@ -85,7 +85,7 @@ def verify(args):
     limits = BudgetLimits(600000, 1, 8, 4, args.max_repairs, args.max_cost_microunits)
     budget = BudgetController(limits, clock_ms=lambda: time.monotonic_ns() // 1_000_000)
     destination = _output_directory(args.repo, args.output)
-    report = {"profile": "python-unittest", "mode": "verify-only", "image": IMAGE,
+    report = {"profile": args.profile, "mode": "verify-only", "image": IMAGE,
               "base": args.base, "checks": [], "cleanup": {"git_workspace": "NOT_CREATED"},
               "started_at": datetime.now(timezone.utc).isoformat(), "last_diff": None}
     private = None
@@ -102,7 +102,7 @@ def verify(args):
                 report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,
                               changed_paths=list(prepared.paths))
                 inputs = verification_inputs(prepared, args.test_dir)
-                report.update(_checks(inputs, args.test_dir, report, budget))
+                report.update(_checks(inputs, args.test_dir, report, budget, args.profile))
     except LocalPatchError as error:
         report.update(status="POLICY_BLOCKED" if error.code in POLICY_REASONS else "INCONCLUSIVE",
                       reason=error.code, path=error.path)
@@ -133,6 +133,7 @@ def main():
     run.add_argument("--allow", required=True, action="append", metavar="PATH")
     run.add_argument("--output", type=Path, required=True, help="new run directory outside the source")
     run.add_argument("--test-dir", default="tests")
+    run.add_argument("--profile", choices=tuple(PROFILES), default="python-unittest")
     run.add_argument("--max-repairs", type=int, default=0)
     run.add_argument("--max-cost-microunits", type=int, default=0)
     view = verbs.add_parser("show")

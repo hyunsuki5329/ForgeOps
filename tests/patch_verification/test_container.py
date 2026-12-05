@@ -4,6 +4,11 @@ from unittest.mock import patch
 
 
 class ContainerBoundaryTests(unittest.TestCase):
+    def test_threaded_profile_has_an_explicit_bounded_pid_and_memory_budget(self):
+        from tools.patch_verification.container import PROFILES
+        self.assertEqual(("64", "256m"), PROFILES["python-unittest"])
+        self.assertEqual(("128", "512m"), PROFILES["python-unittest-threads"])
+
     def test_failed_observation_survives_a_cleanup_failure(self):
         from tools.patch_verification.__main__ import _checks
         from tools.patch_verification.workspace import VerificationInputs

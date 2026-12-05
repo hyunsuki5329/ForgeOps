@@ -14,6 +14,7 @@ import uuid
 IMAGE = "ghcr.io/hyunsuki5329/forgeops-e3@sha256:48f1f12f5856955b6015529977154ddfb481f1778dd2992ab79d9bd625ce8680"
 WORKER = Path(__file__).with_name("unittest_worker.py")
 RESULT_LIMIT = 2 * 1024 * 1024
+PROFILES = {"python-unittest": ("64", "256m"), "python-unittest-threads": ("128", "512m")}
 
 
 def _command(*args, data=None, timeout=30, **options):
@@ -54,7 +55,9 @@ def _limit_result_file():
     resource.setrlimit(resource.RLIMIT_FSIZE, (RESULT_LIMIT, RESULT_LIMIT))
 
 
-def run_suite(files: dict[str, bytes], test_dir: str, selected: list[str]) -> dict:
+def run_suite(files: dict[str, bytes], test_dir: str, selected: list[str],
+              profile: str = "python-unittest") -> dict:
+    pids, memory = PROFILES[profile]
     name = "forgeops-" + uuid.uuid4().hex
     result = {"reason": "RUNTIME_UNAVAILABLE", "cases": {}, "cleanup": "NOT_CREATED"}
     attempted = False
@@ -76,7 +79,7 @@ def run_suite(files: dict[str, bytes], test_dir: str, selected: list[str]) -> di
             proc = _command(
                 "run", "--name", name, "--pull=never", "--network=none", "--read-only",
                 "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000",
-                "--pids-limit=64", "--memory=256m", "--cpus=1", "--http-proxy=false",
+                "--pids-limit=" + pids, "--memory=" + memory, "--cpus=1", "--http-proxy=false",
                 "--log-driver=none", "--volume", name + ":/workspace:ro,nocopy",
                 "--workdir=/workspace", "--entrypoint=python3", IMAGE,
                 "-I", "-S", "-B", "-c", WORKER.read_text(encoding="utf-8"), test_dir, *selected,

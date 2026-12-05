@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -87,7 +88,11 @@ def main():
                               "diagnostics": item.get("diagnostics", {}),
                               "reason": item["reason"], "cleanup": item["cleanup"]}
                              for item in record["checks"]], "report": variant + "/result.json"})
-    atomic_write_json(output / "comparison.json", {"issue": UPSTREAM.removesuffix(".git") + "/issues/1358",
+    commit = subprocess.check_output(["git", "-C", FIXTURES, "rev-parse", "HEAD"]).decode().strip()
+    producer = {"commit": commit}
+    if os.environ.get("GITHUB_REPOSITORY") == "hyunsuki5329/ForgeOps":
+        producer.update(run_id=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"])
+    atomic_write_json(output / "comparison.json", {"issue": UPSTREAM.removesuffix(".git") + "/issues/1358", "producer": producer,
                       "base": BASE, "verifier_image": IMAGE, "results": rows})
     for row in rows:
         print(f"{row['patch']:10} make coverage={row['live_ci']['status']:8} "

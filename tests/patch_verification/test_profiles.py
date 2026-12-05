@@ -21,6 +21,24 @@ OBSERVED = "2026-08-19T00:05:00Z"
 
 
 class TrustedProfileTests(unittest.TestCase):
+    def test_equivalent_assignment_is_observed_and_unsupported_call_is_not_run(self):
+        source = self.changed / "src/calculator.py"
+        before = source.read_text(encoding="utf-8")
+        baseline = self.run_profile(self.source, phase="baseline")
+        for body, expected in (("result = left + right\n    return result", "PASSED"),
+                               ("return sum([left, right])", "NOT_RUN"),
+                               ("return 0", "FAILED")):
+            with self.subTest(body=body):
+                source.write_bytes(before.replace("return left - right", body).encode())
+                changed = self.run_profile(self.changed, phase="changed")
+                self.assertEqual(expected, changed["checks"][0]["status"])
+                if expected == "NOT_RUN":
+                    self.assertEqual("UNSUPPORTED_PROBE", changed["checks"][0]["reason"])
+                    with self.assertRaisesRegex(PatchVerificationError, "VERIFICATION_INCONCLUSIVE"):
+                        compare_baseline_and_changed(baseline, changed)
+                elif expected == "PASSED":
+                    self.assertEqual("PASSED", compare_baseline_and_changed(baseline, changed))
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

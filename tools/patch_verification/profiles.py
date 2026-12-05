@@ -51,42 +51,60 @@ def _functions(tree: ast.Module | None) -> dict[str, ast.FunctionDef]:
     }
 
 
+def _operand(node: ast.expr, environment: dict[str, int]) -> int | None:
+    if isinstance(node, ast.Name):
+        return environment.get(node.id)
+    if isinstance(node, ast.Constant) and type(node.value) is int:
+        return node.value
+    return None
+
+
+def _value(node: ast.expr | None, environment: dict[str, int]) -> int | None:
+    if node is None:
+        return None
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub)):
+        left, right = _operand(node.left, environment), _operand(node.right, environment)
+        if left is not None and right is not None:
+            return left + right if isinstance(node.op, ast.Add) else left - right
+        return None
+    return _operand(node, environment)
+
+
 def _restricted_probe(function: ast.FunctionDef | None, arguments: tuple[int, ...]) -> int | None:
-    if function is None or len(function.body) != 1 or len(function.args.args) != len(arguments):
+    if function is None or len(function.body) not in (1, 2) or len(function.args.args) != len(arguments):
         return None
-    if function.decorator_list or function.args.vararg or function.args.kwarg:
+    if (function.decorator_list or function.args.vararg or function.args.kwarg
+            or function.args.posonlyargs or function.args.kwonlyargs or function.args.defaults):
         return None
-    statement = function.body[0]
+    statement = function.body[-1]
     if not isinstance(statement, ast.Return):
         return None
     names = [argument.arg for argument in function.args.args]
     environment = dict(zip(names, arguments, strict=True))
-    value = statement.value
-    if isinstance(value, ast.Name) and value.id in environment:
-        return environment[value.id]
-    if (
-        isinstance(value, ast.BinOp)
-        and isinstance(value.left, ast.Name)
-        and isinstance(value.right, ast.Name)
-        and value.left.id in environment
-        and value.right.id in environment
-        and isinstance(value.op, (ast.Add, ast.Sub))
-    ):
-        left = environment[value.left.id]
-        right = environment[value.right.id]
-        return left + right if isinstance(value.op, ast.Add) else left - right
-    return None
+    if len(function.body) == 2:
+        assignment = function.body[0]
+        if not isinstance(assignment, ast.Assign) or len(assignment.targets) != 1 or not isinstance(assignment.targets[0], ast.Name):
+            return None
+        value = _value(assignment.value, environment)
+        if value is None:
+            return None
+        environment[assignment.targets[0].id] = value
+    return _value(statement.value, environment)
 
 
-def _task_check(root: Path) -> tuple[bool, str, object]:
+def _task_check(root: Path) -> tuple[bool | None, str, object]:
     _, _, source_tree, _ = _load_python(root)
     observed = _restricted_probe(_functions(source_tree).get("total"), (2, 3))
+    if observed is None:
+        return None, "UNSUPPORTED_PROBE", None
     return observed == 5, "CHECK_PASSED" if observed == 5 else "TASK_EXPECTATION_FAILED", observed
 
 
-def _regression_check(root: Path) -> tuple[bool, str, object]:
+def _regression_check(root: Path) -> tuple[bool | None, str, object]:
     _, _, source_tree, _ = _load_python(root)
     observed = _restricted_probe(_functions(source_tree).get("identity"), (7,))
+    if observed is None:
+        return None, "UNSUPPORTED_PROBE", None
     return observed == 7, "CHECK_PASSED" if observed == 7 else "REGRESSION_EXPECTATION_FAILED", observed
 
 
@@ -120,7 +138,7 @@ def _typecheck(root: Path) -> tuple[bool, str, object]:
     return valid, "CHECK_PASSED" if valid else "TYPE_CONTRACT_FAILED", valid
 
 
-CHECKS: dict[str, Callable[[Path], tuple[bool, str, object]]] = {
+CHECKS: dict[str, Callable[[Path], tuple[bool | None, str, object]]] = {
     "TASK_TEST": _task_check,
     "REGRESSION_TEST": _regression_check,
     "LINT": _lint_check,
@@ -162,7 +180,7 @@ def run_trusted_profile(
     phase: str | None = None,
 ) -> dict[str, object]:
     _validate_invocation(workspace_root, profile_id, profile_digest, observed_at, validation_at)
-    evaluated: list[tuple[dict[str, str], bool, str, object]] = []
+    evaluated: list[tuple[dict[str, str], bool | None, str, object]] = []
     for item in TRUSTED_PROFILE["checks"]:
         passed, reason, detail = CHECKS[item["id"]](workspace_root)
         evaluated.append((item, passed, reason, detail))
@@ -172,12 +190,13 @@ def run_trusted_profile(
         raise PatchVerificationError("PATCH_INPUT_INVALID")
     records = []
     for item, passed, reason, detail in evaluated:
-        fingerprint = public_sha256({"check_id": item["id"], "status": "PASSED" if passed else "FAILED", "reason": reason, "detail": detail})
+        status = {None: "NOT_RUN", True: "PASSED", False: "FAILED"}[passed]
+        fingerprint = public_sha256({"check_id": item["id"], "status": status, "reason": reason, "detail": detail})
         records.append(
             {
                 "check_id": item["id"],
                 "kind": item["kind"],
-                "status": "PASSED" if passed else "FAILED",
+                "status": status,
                 "reason": reason,
                 "evidence": {
                     "evidence_id": f"EVID-W7-{item['id']}-{phase}",
@@ -199,6 +218,10 @@ def compare_baseline_and_changed(baseline: dict[str, object], changed: dict[str,
     expected_ids = tuple(item["id"] for item in TRUSTED_PROFILE["checks"])
     if tuple(baseline_checks) != expected_ids or tuple(changed_checks) != expected_ids:
         raise PatchVerificationError("PROFILE_IDENTITY_INVALID")
+    if any(record.get("status") == "NOT_RUN" for record in baseline_checks.values()):
+        raise PatchVerificationError("BASELINE_UNHEALTHY")
+    if any(record.get("status") == "NOT_RUN" for record in changed_checks.values()):
+        raise PatchVerificationError("VERIFICATION_INCONCLUSIVE")
     task_baseline = baseline_checks["TASK_TEST"]
     if task_baseline["status"] != "FAILED" or task_baseline["reason"] != "TASK_EXPECTATION_FAILED":
         raise PatchVerificationError("BASELINE_UNHEALTHY")

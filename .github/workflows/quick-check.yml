@@ -18,3 +18,17 @@ jobs:
           . "$RUNNER_TEMP/forgeops-venv/bin/activate"
           python -m pip install -r requirements-check.txt
           python -m tools.check
+
+  patch-demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Prepare read-only verification image
+        run: |
+          podman info --format '{{.Host.Security.Rootless}}' | grep -Fx true
+          podman pull "$(python3 -c 'from tools.patch_verification.container import IMAGE; print(IMAGE)')"
+      - name: Compare three issue patches
+        run: python3 -m tools.patch_verification.demo --output "$RUNNER_TEMP/patch-comparison"

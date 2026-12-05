@@ -138,12 +138,22 @@ class BoundedPatchTests(unittest.TestCase):
     def test_symlink_target_is_rejected_when_supported(self):
         target = self.workspace / "src/calculator.py"
         saved = self.workspace / "src/real_calculator.py"
+        before = tree_hash(self.workspace)
+        source_before = tree_hash(self.source)
         target.replace(saved)
         try:
             target.symlink_to(saved)
         except OSError as error:
             self.skipTest(f"symlink creation unavailable: {error}")
-        self.assert_error("PATCH_CONTAINMENT_VIOLATION")
+        with self.assertRaises(PatchVerificationError) as caught:
+            apply_bounded_patch(self.source, self.workspace, self.intent, audit=self.audit)
+        self.assertEqual("PATCH_CONTAINMENT_VIOLATION", caught.exception.code)
+        self.assertEqual(saved, target.readlink())
+        target.unlink()
+        saved.replace(target)
+        self.assertEqual(before, tree_hash(self.workspace))
+        self.assertEqual(source_before, tree_hash(self.source))
+        self.assertEqual(0, self.audit.workspace_writes)
 
     def test_materialization_rejects_noncanonical_paths(self):
         bad = [dict(SUITE["base_fixture"]["files"][0], path="../outside.py")]

@@ -1746,7 +1746,7 @@ class SandboxCliTests(unittest.TestCase):
         root = ROOT.resolve()
         result = root / "artifacts/verification/vg-008-image-provenance-result.json"
         original_result = result.read_bytes()
-        original_executable = sys.executable
+        original_executable = str(Path(sys.executable).resolve(strict=True))
         execv_cell = next(cell for cell in verify.main.__closure__ if cell.cell_contents is os.execv)
         original_execv = execv_cell.cell_contents
         platform_cell = next(cell for cell in verify.main.__closure__ if cell.cell_contents == os.name)

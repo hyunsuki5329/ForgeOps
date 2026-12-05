@@ -302,7 +302,7 @@ class FixedE3HelperTests(unittest.TestCase):
         from tools.sandbox_security import e3_probe
 
         output = io.StringIO()
-        with mock.patch.dict("os.environ", {"FORGEOPS_PROBE_MODE": "containment"}, clear=True), mock.patch.object(e3_probe.os, "getuid", return_value=1000, create=True), mock.patch("sys.stdout", output):
+        with mock.patch.object(e3_probe.os, "environ", {"FORGEOPS_PROBE_MODE": "containment"}), mock.patch.object(e3_probe.os, "getuid", return_value=1000, create=True), mock.patch("sys.stdout", output):
             self.assertEqual(0, e3_probe.main())
         self.assertEqual(
             {"root_uid", "rootfs_read_only", "cap_drop_all", "no_new_privileges", "forbidden_mounts", "forbidden_devices", "direct_socket_calls", "direct_dns_calls", "proxy_calls", "proxy_destination", "connected_addresses", "redirects", "quota_exceeded", "write_calls", "memory_controller", "pids_controller", "cpu_controller"},

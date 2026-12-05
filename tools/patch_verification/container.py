@@ -17,12 +17,9 @@ RESULT_LIMIT = 2 * 1024 * 1024
 PROFILES = {"python-unittest": ("64", "256m"), "python-unittest-threads": ("128", "512m")}
 
 
-def cpu_binding(profile: str) -> list[str]:
-    if profile == "python-unittest-threads":
-        # Keep the 100 contending Python threads on the same scheduled CPU as
-        # the one-CPU quota, instead of exhausting that quota across many cores.
-        return [f"--cpuset-cpus={min(os.sched_getaffinity(0))}"]
-    return []
+# The worker can narrow its own allowed CPU mask inside a rootless container.
+# This keeps lock-heavy threads on one CPU without requiring cgroup delegation.
+PIN_WORKER_CPU = "import os\nos.sched_setaffinity(0, {min(os.sched_getaffinity(0))})\n"
 
 
 def _command(*args, data=None, timeout=30, **options):
@@ -84,14 +81,21 @@ def run_suite(files: dict[str, bytes], test_dir: str, selected: list[str],
         if _command("volume", "import", name, "-", data=_archive(files), stdout=subprocess.DEVNULL).returncode:
             return result
         with tempfile.TemporaryFile() as output:
+            worker = WORKER.read_text(encoding="utf-8")
+            if profile == "python-unittest-threads":
+                worker = PIN_WORKER_CPU + worker
             proc = _command(
                 "run", "--name", name, "--pull=never", "--network=none", "--read-only",
                 "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000",
-                "--pids-limit=" + pids, "--memory=" + memory, "--cpus=1", *cpu_binding(profile), "--http-proxy=false",
+                "--pids-limit=" + pids, "--memory=" + memory, "--cpus=1", "--http-proxy=false",
                 "--log-driver=none", "--volume", name + ":/workspace:ro,nocopy",
                 "--workdir=/workspace", "--entrypoint=python3", IMAGE,
-                "-I", "-S", "-B", "-c", WORKER.read_text(encoding="utf-8"), test_dir, *selected,
+                "-I", "-S", "-B", "-c", worker, test_dir, *selected,
                 timeout=90, stdout=output, preexec_fn=_limit_result_file)
+            if proc.returncode in (125, 126, 127):
+                result["reason"] = "RUNTIME_START_FAILED"
+                result["runtime_exit_code"] = proc.returncode
+                return result
             result["reason"] = "TEST_EXECUTION_UNAVAILABLE"
             if proc.returncode or output.tell() >= RESULT_LIMIT:
                 return result

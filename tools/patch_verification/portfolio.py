@@ -28,7 +28,7 @@ PROVENANCE_FILES = ("contracts/forgeops-lifecycle-trace/1.0/schema.json", "tools
                     "tools/patch_verification/live_ci.py", "tools/patch_verification/comparison.py",
                     "tools/patch_verification/portfolio.py")
 UPSTREAM_LICENSE = "09f1c8c9e941af3e584d59641ea9b87d83c0cb0fd007eb5ef391a7e2643c1a46"
-UNSAFE = re.compile(r"(?:[A-Za-z]:[\\/]|/(?:home|Users|tmp|private|var/run)/|"
+UNSAFE = re.compile(r"(?:(?<![\w])[A-Za-z]:[\\/]|/(?:home|Users|tmp|private|var/run)/|"
                     r"\b(?:tenant_id|approval_nonce|approval_token|raw_log)\b|-----BEGIN .*PRIVATE KEY)")
 
 

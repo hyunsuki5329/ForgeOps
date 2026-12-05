@@ -5,12 +5,13 @@ from unittest.mock import patch
 
 class ContainerBoundaryTests(unittest.TestCase):
     def test_threaded_profile_has_an_explicit_bounded_pid_and_memory_budget(self):
-        from tools.patch_verification.container import PROFILES, cpu_binding
+        from tools.patch_verification.container import PROFILES, PIN_WORKER_CPU
         self.assertEqual(("64", "256m"), PROFILES["python-unittest"])
         self.assertEqual(("128", "512m"), PROFILES["python-unittest-threads"])
-        with patch("os.sched_getaffinity", return_value={2, 4, 6}, create=True):
-            self.assertEqual(["--cpuset-cpus=2"], cpu_binding("python-unittest-threads"))
-            self.assertEqual([], cpu_binding("python-unittest"))
+        with patch("os.sched_getaffinity", return_value={2, 4, 6}, create=True), patch(
+                "os.sched_setaffinity", create=True) as set_mask:
+            exec(PIN_WORKER_CPU, {})
+            set_mask.assert_called_once_with(0, {2})
 
     def test_failed_observation_survives_a_cleanup_failure(self):
         from tools.patch_verification.__main__ import _checks

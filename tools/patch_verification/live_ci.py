@@ -7,7 +7,7 @@ import sys
 import tempfile
 import uuid
 
-from .container import _archive, _command, _limit_result_file, _remove, cpu_binding
+from .container import PIN_WORKER_CPU, _archive, _command, _limit_result_file, _remove
 
 
 def build_image() -> str | None:
@@ -44,14 +44,15 @@ def run_coverage(image, files):
         with tempfile.TemporaryFile() as log:
             proc = _command("run", "--name", name, "--pull=never", "--network=none", "--read-only",
                             "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000",
-                            "--pids-limit=128", "--memory=512m", "--cpus=1", *cpu_binding("python-unittest-threads"),
+                            "--pids-limit=128", "--memory=512m", "--cpus=1",
                             "--http-proxy=false",
                             "--log-driver=none", "--volume", name + ":/workspace:ro,nocopy",
                             "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m", "--workdir=/workspace",
                             "--env", "COVERAGE_CORE=sysmon", "--env", "COVERAGE_FILE=/tmp/.coverage",
                             "--env", "PIP_NO_INDEX=1", "--env", "PIP_DISABLE_PIP_VERSION_CHECK=1",
                             "--env", "PYTHONDONTWRITEBYTECODE=1", "--env", "HOME=/tmp",
-                            "--entrypoint=make", image, "coverage", timeout=180,
+                            "--entrypoint=python3", image, "-I", "-c",
+                            PIN_WORKER_CPU + "os.execvp('make', ['make', 'coverage'])", timeout=180,
                             preexec_fn=_limit_result_file, stdout=log)
             log.seek(0)
             output = log.read(2 * 1024 * 1024).decode(errors="replace")

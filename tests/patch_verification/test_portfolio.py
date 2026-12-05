@@ -19,6 +19,12 @@ class PortfolioTests(unittest.TestCase):
             with self.subTest(keys=list(value)), self.assertRaises(PortfolioError):
                 scan_text("trace.json", json.dumps(value).encode())
 
+    def test_public_https_source_is_allowed_and_local_drive_path_is_blocked(self):
+        from tools.patch_verification.portfolio import scan_text, PortfolioError
+        scan_text("README.md", b"[source](https://github.com/more-itertools/more-itertools)")
+        with self.assertRaises(PortfolioError):
+            scan_text("README.md", b"checkout C:/Users/runner/private")
+
     def test_index_binds_names_and_exact_bytes_in_stable_order(self):
         from hashlib import sha256
         from tools.patch_verification.portfolio import index_files

@@ -119,6 +119,9 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 | --- | --- | --- |
 | WBS-029 · 수용 조건 5 | `21eea0b` · `python -m pytest -q tests/patch_verification/test_local_diff.py` | 원본 보존, 다중 파일 변경, 허용 범위 및 충돌 검사 3건 통과. [more-itertools #1358](https://github.com/more-itertools/more-itertools/issues/1358)의 upstream 변경을 `b5cbdc3`에 적용한 트리는 병합 커밋 `89a867c`의 트리 `c06ecf3`과 일치했다. 실행 결과 판정과 패치 세 종류 비교는 후속 검증 대상이다. |
 | WBS-030 준비 · 수용 조건 2 | `e9eeb0c` · `python -m pytest -q tests/foundation_conformance/test_checks.py` | 필수 묶음 누락, 수집 0건, 추가 묶음의 실패 전파 검사 3건 통과. README와 PR은 모두 `python -m tools.check`를 실행한다. |
+| WBS-029 · 수용 조건 8 | `bcfdafb` · `python -m pytest -q tests/lifecycle_trace -k "zero_repair or disable_repairs or accept_zero"` | 예산 제어기, 계약 스키마와 trace가 수정 횟수·비용 상한 0을 각각 수용한다. 예산이 0인 작업을 요청하면 예약과 실행 전에 거부한다. 관련 회귀 검사 4건 통과. 실제 패치 실행을 통한 CLI 검증이 남았다. |
+
+공통 검사 전체는 [Ubuntu Actions 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47522340932)에서 `fa7a717`로 통과했다.
 
 ## 5. Phase 2~4 상위 마일스톤
 

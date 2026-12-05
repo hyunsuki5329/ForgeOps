@@ -123,6 +123,12 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 
 공통 검사 전체는 [Ubuntu Actions 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47522340932)에서 `fa7a717`로 통과했다.
 
+| W10 실행 | 소스와 재현 | 관찰 결과 |
+| --- | --- | --- |
+| 실제 패치 3종, 기존 테스트 보존과 회귀 차이 | `c21c69f` · `python -m tools.patch_verification.demo` · [Linux 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523936811) | 정상 두 패치 각각 기존 935개 통과·5개 건너뜀(전후 동일), 새 회귀 3개 실패→통과·1개 통과→통과. 기존 기대값 완화 패치는 해당 파일을 표시하고 거부했다. 생성한 검사 컨테이너·볼륨과 임시 Git 작업 공간이 정리됐다. |
+| 기존 CI 비교 | `09b7583` · [upstream 검사 18개](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950) · [실행 원본과 해시](../../artifacts/verification/w10-issue-1358-upstream.json) | 세 패치가 각각 6개 Python 환경에서 upstream CI를 통과했다. CPython 3.11은 정적 검사·문서·패키지 빌드까지 실행했다. |
+| 일반 실패 trace와 정리 실패 보존 | `ac26a65` · `python -m pytest -q tests/lifecycle_trace/test_lifecycle.py tests/lifecycle_trace/test_trace.py tests/patch_verification/test_workspace.py tests/patch_verification/test_container.py` | 실패 실행이 추가 dispatch를 닫고 검사 근거, 마지막 diff, 실제 정리 상태와 다음 행동을 기록한다. 해당 커밋에서 34개 검사와 21개 하위 사례가 통과했다. |
+
 ## 5. Phase 2~4 상위 마일스톤
 
 아래 항목은 전체 제품 비전을 보존하기 위한 상위 마일스톤이다. 확정 주차, 상세 sprint, person-day 또는 구현 순서를 추가하지 않는다.

@@ -12,13 +12,7 @@ python -m tools.check
 
 ### Python 패치 검증
 
-Linux에서 rootless Podman과 Git을 준비한 뒤 검사 이미지를 한 번 받습니다.
-
-```sh
-podman pull ghcr.io/hyunsuki5329/forgeops-e3@sha256:48f1f12f5856955b6015529977154ddfb481f1778dd2992ab79d9bd625ce8680
-```
-
-[more-itertools 이슈 1358의 세 패치](fixtures/more-itertools-1358/)를 비교하려면 다음 명령을 실행합니다. 결과가 저장된 디렉터리와 각 패치의 판정 사유가 출력됩니다.
+Git과 rootless Podman이 있는 Linux에서 다음 한 줄로 [이슈 1358의 세 패치](fixtures/more-itertools-1358/)를 비교합니다. 첫 실행은 고정 커밋과 검사 이미지를 받습니다. 패치별로 같은 diff에서 관찰한 upstream CI와 이번 ForgeOps 판정, 이유, 결과 디렉터리를 출력합니다. upstream CI는 [6개 Python 환경에서 측정한 기록](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950)을 기준 커밋·트리·diff 해시로 대조합니다.
 
 ```sh
 python -m tools.patch_verification.demo
@@ -31,7 +25,7 @@ python -m tools.patch_verification verify --repo ../project --base <full-commit-
 python -m tools.patch_verification show ../run-1
 ```
 
-현재 실행 프로필은 표준 라이브러리 `unittest`를 사용합니다. 기존 테스트와 새 회귀 테스트의 변경 전후 결과는 `result.json`, 입력 diff는 같은 디렉터리의 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다. 실행 환경이 없으면 `INCONCLUSIVE`와 사유를 기록합니다.
+현재 프로필은 표준 라이브러리 `unittest`를 사용합니다. 결과 디렉터리의 `view.html`을 열면 실패한 검사, 정리 결과, 다음 행동과 입력 diff를 볼 수 있습니다. 테스트별 전후 결과는 `result.json`, 이벤트는 `trace.json`, 원본 패치는 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다.
 
 ## ForgeOps란?
 

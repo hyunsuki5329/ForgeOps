@@ -104,6 +104,8 @@ W10 확장 범위는 각 행의 Gap/action에서 [수용 조건 번호](../produ
 
 조건 8(PRD-FR-013, PRD-NFR-008)의 예산 구현 커밋은 `bcfdafb`다. AGENTS.md의 등록 명령으로 VG-014 예산 16/16(`2026-12-05T12:57:54Z`), 진행 정지 10/10(`2026-12-05T12:57:55Z`), VG-015 trace 12/12(`2026-12-05T12:57:56Z`), 외부 쓰기 10/10(`2026-12-05T12:57:57Z`)을 다시 검증했다. 네 결과는 해당 커밋에 대한 로컬 E2 관찰이다. W9의 보호된 브랜치 E3 기록은 위의 기존 판정 시점에 해당한다.
 
+조건 1·4·5·7의 실제 저장소 판정(`c21c69f`), upstream 비교(`09b7583`), 조건 6의 실패 trace(`ac26a65`)는 [W10 실행 기록](wbs.md#w10-progress)에 연결했다. trace 소스 변경 뒤 VG-014 예산 16/16(`2026-12-05T19:38:45Z`), 진행 정지 10/10(`2026-12-05T19:38:47Z`), VG-015 trace 12/12(`2026-12-05T19:38:49Z`), 외부 쓰기 10/10(`2026-12-05T19:38:50Z`)을 등록 명령으로 재검증했다. 공개 패키지 VG-024와 Phase 1 Exit는 별도 판정 대상이다.
+
 ## 5. Orphan 검사 결과
 
 Task 7 exact cross-document validator가 `RTM_VALIDATE=PASS`로 통과했다. 확인된 definition count는 PRD 37, ARC 14, THR 12, CTL 20, VG 24, WBS 35, RSK 14이고, 37개 requirement row에서 모든 definition ID가 적어도 한 번 exact 참조된다.

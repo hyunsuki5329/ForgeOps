@@ -28,11 +28,12 @@ class WorkerTests(unittest.TestCase):
                                   " def test_c(self): print('private test output')\n")
         self.assertEqual({"test_example.Numbers.test_a": "FAIL",
                           "test_example.Numbers.test_b": "SKIP",
-                          "test_example.Numbers.test_c": "PASS"}, result)
+                          "test_example.Numbers.test_c": "PASS"}, result["cases"])
+        self.assertEqual("AssertionError", result["diagnostics"]["test_example.Numbers.test_a"]["exception"])
 
     def test_missing_dependency_is_distinct_from_failed_assertion(self):
         result = self.run_fixture("import forgeops_absent_dependency\n")
-        self.assertEqual(["UNAVAILABLE"], list(result.values()))
+        self.assertEqual(["UNAVAILABLE"], list(result["cases"].values()))
 
     def test_empty_suite_reports_zero(self):
-        self.assertEqual({}, self.run_fixture("pass\n"))
+        self.assertEqual({}, self.run_fixture("pass\n")["cases"])

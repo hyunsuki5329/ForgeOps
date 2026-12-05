@@ -83,7 +83,7 @@ def _touched_paths(directory: Path, base: str, allowed: set[str]) -> tuple[str, 
 
 @contextmanager
 def prepare_patch(repo: Path, base: str, patch: bytes,
-                  allowed_paths: Sequence[str]) -> Iterator[PreparedPatch]:
+                  allowed_paths: Sequence[str], *, parent: Path | None = None) -> Iterator[PreparedPatch]:
     """Yield a temporary changed tree; never check out or stage in the input repo."""
     if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", base):
         raise LocalPatchError("BASE_COMMIT_INVALID")
@@ -95,7 +95,7 @@ def prepare_patch(repo: Path, base: str, patch: bytes,
     objects_path = os.fsdecode(objects.rstrip(b"\r\n"))
     if "\n" in objects_path or "\r" in objects_path or not Path(objects_path).is_dir():
         raise LocalPatchError("GIT_INPUT_UNAVAILABLE")
-    with tempfile.TemporaryDirectory(prefix="forgeops-patch-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="forgeops-patch-", dir=parent) as tmp:
         private = Path(tmp)
         object_format = "sha1" if len(base) == 40 else "sha256"
         _read(private, "init", "--bare", "--quiet", "--template=", "--object-format=" + object_format)

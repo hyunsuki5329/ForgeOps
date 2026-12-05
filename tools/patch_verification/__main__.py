@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import sys
+import tempfile
 import time
 
 from tools.lifecycle_trace.budget import BudgetController, BudgetLimits
@@ -23,6 +24,20 @@ NEXT = {"PASSED": "REVIEW_RESULT", "FAILED": "REVIEW_FAILED_CHECK", "POLICY_BLOC
         "BASELINE_BLOCKED": "REVIEW_BASELINE", "INCONCLUSIVE": "REVIEW_CHECK_ENVIRONMENT"}
 
 
+def _check_record(name, check):
+    cases = check["cases"]
+    failed = sorted(key for key, value in cases.items() if value == "FAIL")
+    if check["reason"] != "CHECK_EXECUTED":
+        status = "NOT_RUN"
+    elif failed:
+        status = "FAILED"
+    elif "UNAVAILABLE" in cases.values() or "PASS" not in cases.values():
+        status = "INCONCLUSIVE"
+    else:
+        status = "PASSED"
+    return {"check": name, **check, "status": status, "failed_tests": failed}
+
+
 def _checks(inputs, test_dir, report, budget):
     runs = {}
     stages = (("existing_before", inputs.baseline), ("existing_after", inputs.changed),
@@ -33,7 +48,7 @@ def _checks(inputs, test_dir, report, budget):
             return {"status": "INCONCLUSIVE", "reason": "REGRESSION_TEST_MISSING"}
         budget.reserve("command_calls")
         check = run_suite(snapshot | added, test_dir, list(added))
-        report["checks"].append({"check": name, **check})
+        report["checks"].append(_check_record(name, check))
         if check["cleanup"] == "CLEANUP_UNCONFIRMED":
             return {"status": "INCONCLUSIVE", "reason": "CLEANUP_UNCONFIRMED"}
         if check["reason"] != "CHECK_EXECUTED":
@@ -81,12 +96,13 @@ def verify(args):
             raise LocalPatchError("PATCH_INPUT_TOO_LARGE")
         atomic_write_bytes(destination / "last.diff", diff)
         report.update(last_diff="last.diff", patch_sha256=sha256_bytes(diff))
-        with prepare_patch(args.repo, args.base, diff, args.allow) as prepared:
-            private = prepared.git_dir
-            report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,
-                          changed_paths=list(prepared.paths))
-            inputs = verification_inputs(prepared, args.test_dir)
-            report.update(_checks(inputs, args.test_dir, report, budget))
+        with tempfile.TemporaryDirectory(prefix="forgeops-run-") as tmp:
+            private = Path(tmp)
+            with prepare_patch(args.repo, args.base, diff, args.allow, parent=private) as prepared:
+                report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,
+                              changed_paths=list(prepared.paths))
+                inputs = verification_inputs(prepared, args.test_dir)
+                report.update(_checks(inputs, args.test_dir, report, budget))
     except LocalPatchError as error:
         report.update(status="POLICY_BLOCKED" if error.code in POLICY_REASONS else "INCONCLUSIVE",
                       reason=error.code, path=error.path)
@@ -99,7 +115,8 @@ def verify(args):
         report["cleanup"]["git_workspace"] = cleanup
         if cleanup == "CLEANUP_UNCONFIRMED":
             report.update(status="INCONCLUSIVE", reason=cleanup, cleanup_path=str(private))
-    report.update(next_action=NEXT[report["status"]], budget=budget.snapshot(),
+    budget.stop(report["status"])
+    report.update(next_action=NEXT[report["status"]], budget=budget.snapshot(), paid_calls=0,
                   finished_at=datetime.now(timezone.utc).isoformat())
     atomic_write_json(destination / "result.json", report)
     print(f"{report['status']} {report['reason']}  {destination / 'result.json'}")

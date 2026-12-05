@@ -54,6 +54,7 @@ def main():
                              {"check": item["check"], "count": len(item["cases"]),
                               "failed": [key for key, value in item["cases"].items() if value == "FAIL"],
                               "unavailable": [key for key, value in item["cases"].items() if value == "UNAVAILABLE"],
+                              "diagnostics": item.get("diagnostics", {}),
                               "reason": item["reason"], "cleanup": item["cleanup"]}
                              for item in record["checks"]], "report": variant + "/result.json"})
     atomic_write_json(output / "comparison.json", {"issue": UPSTREAM.removesuffix(".git") + "/issues/1358",

@@ -4,6 +4,25 @@ from unittest.mock import patch
 
 
 class ContainerBoundaryTests(unittest.TestCase):
+    def test_failed_observation_survives_a_cleanup_failure(self):
+        from tools.patch_verification.__main__ import _checks
+        from tools.patch_verification.workspace import VerificationInputs
+        from tools.lifecycle_trace.budget import BudgetLimits, BudgetController
+        runtime = [{"reason": "CHECK_EXECUTED", "cases": {"test_x": "PASS"}, "cleanup": "REMOVED"},
+                   {"reason": "CHECK_EXECUTED", "cases": {"test_x": "FAIL"},
+                    "cleanup": "CLEANUP_UNCONFIRMED", "cleanup_resource": "forgeops-example"}]
+        report = {"checks": []}
+        budget = BudgetController(BudgetLimits(1000, 1, 8, 4, 0, 0), clock_ms=lambda: 0)
+        with patch("tools.patch_verification.__main__.run_suite", side_effect=runtime):
+            result = _checks(VerificationInputs({}, {}, {}), "tests", report, budget)
+        self.assertEqual("CLEANUP_UNCONFIRMED", result["reason"])
+        failed = report["checks"][1]
+        self.assertEqual("FAILED", failed["status"])
+        self.assertEqual(["test_x"], failed["failed_tests"])
+        self.assertEqual("forgeops-example", failed["cleanup_resource"])
+        self.assertEqual(0, budget.usage.repair_attempts)
+        self.assertEqual(0, budget.usage.cost_microunits)
+
     def test_runtime_failure_is_inconclusive_and_no_source_runs_on_host(self):
         from tools.patch_verification.container import run_suite
         with patch("tools.patch_verification.container.subprocess.run", side_effect=FileNotFoundError) as calls:

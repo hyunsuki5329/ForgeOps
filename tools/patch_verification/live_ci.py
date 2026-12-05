@@ -7,7 +7,7 @@ import sys
 import tempfile
 import uuid
 
-from .container import _archive, _command, _limit_result_file, _remove
+from .container import _archive, _command, _limit_result_file, _remove, cpu_binding
 
 
 def build_image() -> str | None:
@@ -44,7 +44,8 @@ def run_coverage(image, files):
         with tempfile.TemporaryFile() as log:
             proc = _command("run", "--name", name, "--pull=never", "--network=none", "--read-only",
                             "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000",
-                            "--pids-limit=128", "--memory=512m", "--cpus=1", "--http-proxy=false",
+                            "--pids-limit=128", "--memory=512m", "--cpus=1", *cpu_binding("python-unittest-threads"),
+                            "--http-proxy=false",
                             "--log-driver=none", "--volume", name + ":/workspace:ro,nocopy",
                             "--tmpfs", "/tmp:rw,noexec,nosuid,nodev,size=64m", "--workdir=/workspace",
                             "--env", "COVERAGE_CORE=sysmon", "--env", "COVERAGE_FILE=/tmp/.coverage",

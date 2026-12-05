@@ -17,6 +17,14 @@ RESULT_LIMIT = 2 * 1024 * 1024
 PROFILES = {"python-unittest": ("64", "256m"), "python-unittest-threads": ("128", "512m")}
 
 
+def cpu_binding(profile: str) -> list[str]:
+    if profile == "python-unittest-threads":
+        # Keep the 100 contending Python threads on the same scheduled CPU as
+        # the one-CPU quota, instead of exhausting that quota across many cores.
+        return [f"--cpuset-cpus={min(os.sched_getaffinity(0))}"]
+    return []
+
+
 def _command(*args, data=None, timeout=30, **options):
     permitted = ("PATH", "HOME", "LANG", "USER", "LOGNAME", "XDG_RUNTIME_DIR",
                  "DBUS_SESSION_BUS_ADDRESS", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP")
@@ -79,7 +87,7 @@ def run_suite(files: dict[str, bytes], test_dir: str, selected: list[str],
             proc = _command(
                 "run", "--name", name, "--pull=never", "--network=none", "--read-only",
                 "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000",
-                "--pids-limit=" + pids, "--memory=" + memory, "--cpus=1", "--http-proxy=false",
+                "--pids-limit=" + pids, "--memory=" + memory, "--cpus=1", *cpu_binding(profile), "--http-proxy=false",
                 "--log-driver=none", "--volume", name + ":/workspace:ro,nocopy",
                 "--workdir=/workspace", "--entrypoint=python3", IMAGE,
                 "-I", "-S", "-B", "-c", WORKER.read_text(encoding="utf-8"), test_dir, *selected,

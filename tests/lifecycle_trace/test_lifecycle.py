@@ -10,6 +10,16 @@ def budget():
 
 
 class LifecycleTests(unittest.TestCase):
+    def test_failed_check_closes_dispatch_even_if_resource_cleanup_raises(self):
+        run = LifecycleRun(budget(), resources=ResourceLedger(cleanup_failures={"leases"}))
+        run.resources.acquire("leases", "LEASE-A")
+        with self.assertRaisesRegex(LifecycleError, "LEASE_RESIDUE"):
+            run.finish("FAILED")
+        self.assertEqual(("FAILED", "FAILED"), (run.state, run.terminal_reason))
+        self.assertEqual(1, run.resources.counts()["leases"])
+        with self.assertRaisesRegex(LifecycleError, "DISPATCH_FORBIDDEN"):
+            run.authorize_dispatch()
+
     def test_cancel_closes_dispatch_and_cleans_all_adapter_resources(self):
         run = LifecycleRun(budget())
         for kind in ResourceLedger.KINDS:

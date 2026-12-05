@@ -130,8 +130,7 @@ class LifecycleRun:
             return self.complete()
         if reason != "FAILED" or self.state != "ACTIVE":
             raise LifecycleError("LIFECYCLE_INPUT_INVALID" if self.state == "ACTIVE" else "DISPATCH_FORBIDDEN")
-        receipt = self.cleanup()
         self.state = "FAILED"
         self.terminal_reason = reason
         self.budget.stop(reason)
-        return receipt
+        return self.cleanup()

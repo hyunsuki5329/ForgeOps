@@ -10,10 +10,12 @@ import tempfile
 import time
 
 from tools.lifecycle_trace.budget import BudgetController, BudgetLimits
+from tools.lifecycle_trace.lifecycle import LifecycleRun
 from tools.lifecycle_trace.model import LifecycleError, atomic_write_bytes, atomic_write_json
 from .container import IMAGE, PROFILES, run_suite
 from .local_diff import LocalPatchError, _git, prepare_patch
 from .model import sha256_bytes
+from .report import write_view
 from .verdict import compare_checks
 from .workspace import verification_inputs
 
@@ -38,7 +40,7 @@ def _check_record(name, check):
     return {"check": name, **check, "status": status, "failed_tests": failed}
 
 
-def _checks(inputs, test_dir, report, budget, profile="python-unittest"):
+def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest"):
     runs = {}
     stages = (("existing_before", inputs.baseline), ("existing_after", inputs.changed),
               ("regression_before", inputs.baseline), ("regression_after", inputs.changed))
@@ -46,7 +48,7 @@ def _checks(inputs, test_dir, report, budget, profile="python-unittest"):
         added = inputs.regressions if name.startswith("regression_") else {}
         if name == "regression_before" and not added:
             return {"status": "INCONCLUSIVE", "reason": "REGRESSION_TEST_MISSING"}
-        budget.reserve("command_calls")
+        lifecycle.dispatch(name, {"command_calls": 1})
         check = run_suite(snapshot | added, test_dir, list(added), profile)
         report["checks"].append(_check_record(name, check))
         if check["cleanup"] == "CLEANUP_UNCONFIRMED":
@@ -84,6 +86,7 @@ def _output_directory(repo, output):
 def verify(args):
     limits = BudgetLimits(600000, 1, 8, 4, args.max_repairs, args.max_cost_microunits)
     budget = BudgetController(limits, clock_ms=lambda: time.monotonic_ns() // 1_000_000)
+    lifecycle = LifecycleRun(budget)
     destination = _output_directory(args.repo, args.output)
     report = {"profile": args.profile, "mode": "verify-only", "image": IMAGE,
               "base": args.base, "checks": [], "cleanup": {"git_workspace": "NOT_CREATED"},
@@ -102,7 +105,7 @@ def verify(args):
                 report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,
                               changed_paths=list(prepared.paths))
                 inputs = verification_inputs(prepared, args.test_dir)
-                report.update(_checks(inputs, args.test_dir, report, budget, args.profile))
+                report.update(_checks(inputs, args.test_dir, report, lifecycle, args.profile))
     except LocalPatchError as error:
         report.update(status="POLICY_BLOCKED" if error.code in POLICY_REASONS else "INCONCLUSIVE",
                       reason=error.code, path=error.path)
@@ -115,9 +118,15 @@ def verify(args):
         report["cleanup"]["git_workspace"] = cleanup
         if cleanup == "CLEANUP_UNCONFIRMED":
             report.update(status="INCONCLUSIVE", reason=cleanup, cleanup_path=str(private))
-    budget.stop(report["status"])
+    if report["status"] == "FAILED":
+        lifecycle.finish("FAILED")
+    elif report["status"] == "PASSED":
+        lifecycle.complete()
+    else:
+        budget.stop(report["status"])
     report.update(next_action=NEXT[report["status"]], budget=budget.snapshot(), paid_calls=0,
                   finished_at=datetime.now(timezone.utc).isoformat())
+    write_view(destination, report)
     atomic_write_json(destination / "result.json", report)
     print(f"{report['status']} {report['reason']}  {destination / 'result.json'}")
     return {"PASSED": 0, "FAILED": 1, "POLICY_BLOCKED": 1}.get(report["status"], 2)

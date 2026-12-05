@@ -18,6 +18,21 @@ def valid_manifest():
 
 
 class TraceManifestTests(unittest.TestCase):
+    def test_failed_run_links_observed_check_diff_and_cleanup(self):
+        trace = TraceManifest({"task_id": "TASK-1", "run_id": "RUN-1", "correlation_id": "CORR-1"},
+                              evidence_catalog=("EVID-CHECK",), artifact_catalog=("ART-DIFF",))
+        trace.append("WORK", "CHECK_FAILED", 1, evidence_refs=("EVID-CHECK",), artifact_refs=("ART-DIFF",))
+        trace.append("SYSTEM", "CLEANUP_FAILED", 2)
+        receipt = {"remaining": dict(processes=0, mounts=0, leases=1, transient_secrets=0, workspaces=0)}
+        trace.finalize("FAILED", ("REVIEW_FAILED_CHECK", "REVIEW_DIFF", "REVIEW_CLEANUP"), receipt)
+        manifest = trace.validate()
+        html = render_trace_html(manifest)
+        for value in ("CHECK_FAILED", "EVID-CHECK", "ART-DIFF", "REVIEW_CLEANUP", "CLEANUP_FAILED"):
+            self.assertIn(value, html)
+        trace.finalize("SUCCESS", ("CLOSE",), receipt)
+        with self.assertRaisesRegex(LifecycleError, "TRACE_CLEANUP_INVALID"):
+            trace.validate()
+
     def test_completed_verification_can_record_zero_repair_and_cost_limits(self):
         trace = valid_manifest()
         trace.budget["limits"].update(repair_attempts=0, cost_microunits=0)

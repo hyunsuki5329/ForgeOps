@@ -13,13 +13,14 @@ class ContainerBoundaryTests(unittest.TestCase):
         from tools.patch_verification.__main__ import _checks
         from tools.patch_verification.workspace import VerificationInputs
         from tools.lifecycle_trace.budget import BudgetLimits, BudgetController
+        from tools.lifecycle_trace.lifecycle import LifecycleRun
         runtime = [{"reason": "CHECK_EXECUTED", "cases": {"test_x": "PASS"}, "cleanup": "REMOVED"},
                    {"reason": "CHECK_EXECUTED", "cases": {"test_x": "FAIL"},
                     "cleanup": "CLEANUP_UNCONFIRMED", "cleanup_resource": "forgeops-example"}]
         report = {"checks": []}
         budget = BudgetController(BudgetLimits(1000, 1, 8, 4, 0, 0), clock_ms=lambda: 0)
         with patch("tools.patch_verification.__main__.run_suite", side_effect=runtime):
-            result = _checks(VerificationInputs({}, {}, {}), "tests", report, budget)
+            result = _checks(VerificationInputs({}, {}, {}), "tests", report, LifecycleRun(budget))
         self.assertEqual("CLEANUP_UNCONFIRMED", result["reason"])
         failed = report["checks"][1]
         self.assertEqual("FAILED", failed["status"])

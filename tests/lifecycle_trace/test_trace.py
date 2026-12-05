@@ -18,6 +18,13 @@ def valid_manifest():
 
 
 class TraceManifestTests(unittest.TestCase):
+    def test_completed_verification_can_record_zero_repair_and_cost_limits(self):
+        trace = valid_manifest()
+        trace.budget["limits"].update(repair_attempts=0, cost_microunits=0)
+        trace.finalize("SUCCESS", ("CLOSE",), trace.cleanup)
+        manifest = trace.validate()
+        self.assertEqual(0, manifest["budget"]["limits"]["cost_microunits"])
+
     def test_valid_trace_is_closed_and_rendered_without_script(self):
         trace = valid_manifest()
         manifest = trace.validate()

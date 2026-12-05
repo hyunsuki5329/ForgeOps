@@ -4,6 +4,35 @@ ForgeOps는 AI 에이전트가 소프트웨어 작업을 수행할 때 필요한
 
 [단계별 현재 상태와 검증 근거](docs/quality/verification-and-evaluation-plan.md#phase-status) · [W10 개발 순서와 완료 조건](docs/project/wbs.md#w10-work)
 
+저장소 루트에서 Python 3.11 이상 환경에 `python -m pip install -r requirements-check.txt`로 검사 도구를 설치합니다. 로컬과 PR에서 다음 명령으로 같은 테스트 묶음을 실행합니다. 필수 묶음이 빠지거나 수집된 테스트가 0개이면 실패한 묶음 이름을 출력합니다.
+
+```sh
+python -m tools.check
+```
+
+### Python 패치 검증
+
+Linux에서 rootless Podman과 Git을 준비한 뒤 검사 이미지를 한 번 받습니다.
+
+```sh
+podman pull ghcr.io/hyunsuki5329/forgeops-e3@sha256:48f1f12f5856955b6015529977154ddfb481f1778dd2992ab79d9bd625ce8680
+```
+
+[more-itertools 이슈 1358의 세 패치](fixtures/more-itertools-1358/)를 비교하려면 다음 명령을 실행합니다. 결과가 저장된 디렉터리와 각 패치의 판정 사유가 출력됩니다.
+
+```sh
+python -m tools.patch_verification.demo
+```
+
+자신의 저장소에서는 정확한 기준 커밋과 변경을 허용할 파일을 지정합니다. 아래 예시의 경로와 커밋을 실제 값으로 바꾸세요. `--output`은 원본 저장소 밖에 새로 만들 실행 디렉터리입니다.
+
+```sh
+python -m tools.patch_verification verify --repo ../project --base <full-commit-sha> --patch ../fix.diff --allow pkg.py --allow tests/test_issue.py --output ../run-1
+python -m tools.patch_verification show ../run-1
+```
+
+현재 실행 프로필은 표준 라이브러리 `unittest`를 사용합니다. 기존 테스트와 새 회귀 테스트의 변경 전후 결과는 `result.json`, 입력 diff는 같은 디렉터리의 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다. 실행 환경이 없으면 `INCONCLUSIVE`와 사유를 기록합니다.
+
 ## ForgeOps란?
 
 에이전트 기반 개발 자동화에서는 “무엇을 만들 것인가”와 “어떤 권한으로 어떻게 실행할 것인가”를 분리해야 합니다. ForgeOps는 이 경계를 계약으로 고정하고, 승인된 실행과 검증 결과만 신뢰할 수 있는 기록으로 남기도록 설계합니다.

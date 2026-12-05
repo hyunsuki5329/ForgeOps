@@ -101,12 +101,20 @@ class AntiTamperTests(unittest.TestCase):
     def test_test_symlink_is_rejected_when_supported(self):
         target = self.workspace / "tests/test_calculator.py"
         real = self.workspace / "tests/real.py"
+        before = tree_hash(self.workspace)
         target.replace(real)
         try:
             target.symlink_to(real)
         except OSError as error:
             self.skipTest(f"symlink creation unavailable: {error}")
-        self.verify_error("TEST_PATH_INVALID")
+        with self.assertRaises(PatchVerificationError) as caught:
+            verify_guard_manifest(self.workspace, self.manifest,
+                                  trusted_profile_digest=TRUSTED_PROFILE_DIGEST)
+        self.assertEqual("TEST_PATH_INVALID", caught.exception.code)
+        self.assertEqual(real, target.readlink())
+        target.unlink()
+        real.replace(target)
+        self.assertEqual(before, tree_hash(self.workspace))
 
 
 if __name__ == "__main__":

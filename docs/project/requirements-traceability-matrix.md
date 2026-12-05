@@ -100,6 +100,10 @@ W10 확장 범위는 각 행의 Gap/action에서 [수용 조건 번호](../produ
 
 37개 요구사항 행은 모두 `COVERED`로 계획돼 있다. 이 상태는 ID linkage의 완전성만 나타낸다. Fresh success coverage는 PRD-FR-001~PRD-FR-005, PRD-FR-007~PRD-FR-013과 PRD-NFR-001/009의 14/37이며, VG-001~VG-015와 VG-023 중 각 요구사항에 mapping된 fresh evidence를 따른다. 나머지 23개는 `NOT_RUN`이다.
 
+수용 조건 5(PRD-FR-008/011)의 고정 커밋·다중 파일 적용 검사와 조건 2의 수집 검사는 [W10 실행 기록](wbs.md#w10-progress)에서 소스 커밋과 명령으로 재현할 수 있다. 패치 판정과 Phase 1 Exit에는 별도 통합 검증이 필요하다.
+
+조건 8(PRD-FR-013, PRD-NFR-008)의 예산 구현 커밋은 `bcfdafb`다. AGENTS.md의 등록 명령으로 VG-014 예산 16/16(`2026-12-05T12:57:54Z`), 진행 정지 10/10(`2026-12-05T12:57:55Z`), VG-015 trace 12/12(`2026-12-05T12:57:56Z`), 외부 쓰기 10/10(`2026-12-05T12:57:57Z`)을 다시 검증했다. 네 결과는 해당 커밋에 대한 로컬 E2 관찰이다. W9의 보호된 브랜치 E3 기록은 위의 기존 판정 시점에 해당한다.
+
 ## 5. Orphan 검사 결과
 
 Task 7 exact cross-document validator가 `RTM_VALIDATE=PASS`로 통과했다. 확인된 definition count는 PRD 37, ARC 14, THR 12, CTL 20, VG 24, WBS 35, RSK 14이고, 37개 requirement row에서 모든 definition ID가 적어도 한 번 exact 참조된다.

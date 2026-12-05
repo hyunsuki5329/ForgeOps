@@ -32,3 +32,11 @@ jobs:
           podman pull "$(python3 -c 'from tools.patch_verification.container import IMAGE; print(IMAGE)')"
       - name: Compare three issue patches
         run: python3 -m tools.patch_verification.demo --output "$RUNNER_TEMP/patch-comparison"
+      - name: Save issue verification records
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: issue-1358-verification
+          path: ${{ runner.temp }}/patch-comparison
+          retention-days: 7
+          if-no-files-found: error

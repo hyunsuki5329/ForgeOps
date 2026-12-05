@@ -1,6 +1,7 @@
 name: Issue 1358 upstream CI
 on:
-  pull_request:
+  push:
+    branches: ['feat/w10-local-patch']
     paths:
       - 'fixtures/more-itertools-1358/*.patch'
       - 'tools/patch_verification/upstream_ci.py'

@@ -12,7 +12,7 @@ from tools.lifecycle_trace.model import atomic_write_json
 from .workspace import changed_files
 
 
-def build_image() -> str | None:
+def build_image(*, scratch=None) -> str | None:
     if sys.platform != "linux":
         return None
     context = Path(__file__).with_name("upstream_image")
@@ -20,7 +20,7 @@ def build_image() -> str | None:
         info = _command("info", "--format", "{{.Host.Security.Rootless}}", stdout=subprocess.PIPE)
         if info.returncode or info.stdout.strip() != b"true":
             return None
-        with tempfile.TemporaryDirectory(prefix="forgeops-ci-image-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="forgeops-ci-image-", dir=scratch) as tmp:
             iidfile = Path(tmp) / "image-id"
             proc = subprocess.run(["podman", "build", "--pull=never", "--iidfile", iidfile,
                                    "-f", context / "Containerfile", context], timeout=300)
@@ -33,14 +33,14 @@ def build_image() -> str | None:
 
 
 def run_coverage(image, prepared, variant, receipt_path):
-    result = _run_coverage(image, changed_files(prepared))
+    result = _run_coverage(image, changed_files(prepared), scratch=receipt_path.parent)
     result.update(patch=variant, base=prepared.base_commit, tree=prepared.changed_tree,
                   patch_sha256=prepared.patch_sha256)
     atomic_write_json(receipt_path, result)
     return result
 
 
-def _run_coverage(image, files):
+def _run_coverage(image, files, *, scratch=None):
     result = {"command": "make coverage", "status": "NOT_RUN", "image": image,
               "cleanup": "NOT_CREATED", "exit_code": None}
     if image is None:
@@ -51,7 +51,7 @@ def _run_coverage(image, files):
             return result
         if _command("volume", "import", name, "-", data=_archive(files), stdout=subprocess.DEVNULL).returncode:
             return result
-        with tempfile.TemporaryFile() as log:
+        with tempfile.TemporaryFile(dir=scratch) as log:
             proc = _command("run", "--name", name, "--pull=never", "--network=none", "--read-only",
                             "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=1000:1000",
                             "--pids-limit=128", "--memory=512m", "--cpus=1",

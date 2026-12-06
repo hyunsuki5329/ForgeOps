@@ -1,5 +1,7 @@
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 
@@ -56,8 +58,14 @@ class ContainerBoundaryTests(unittest.TestCase):
                 raise subprocess.TimeoutExpired(args, 60)
             absent = op[:2] in (["container", "exists"], ["volume", "exists"])
             return subprocess.CompletedProcess(args, int(absent), b"", b"")
-        with patch("tools.patch_verification.container.subprocess.run", side_effect=simulate), patch("sys.platform", "linux"):
-            result = run_suite({"x.py": SourceFile(b"", False)}, "tests", [])
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("tools.patch_verification.container.subprocess.run", side_effect=simulate),
+            patch("sys.platform", "linux"),
+            patch("tempfile.TemporaryFile", wraps=tempfile.TemporaryFile) as captured,
+        ):
+            result = run_suite({"x.py": SourceFile(b"", False)}, "tests", [], scratch=Path(tmp))
+            captured.assert_called_once_with(dir=Path(tmp))
         self.assertEqual(("CHECK_TIMEOUT", "REMOVED"), (result["reason"], result["cleanup"]))
         started = next(args for args in calls if args[1] == "run")
         for required in ("--pull=never", "--network=none", "--read-only", "--cap-drop=ALL",

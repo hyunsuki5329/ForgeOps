@@ -51,13 +51,18 @@ def main():
             output = args.output.resolve()
             output.mkdir(mode=0o700)
     else:
-        output = Path(tempfile.mkdtemp(prefix="forgeops-issue-1358-"))
+        parent = Path(tempfile.gettempdir()).resolve()
+        if args.repo:
+            from .__main__ import _source_directories
+            if any(parent.is_relative_to(root) for root in _source_directories(args.repo)):
+                parser.error("temporary directory is inside the input repository; specify an external --output")
+        output = Path(tempfile.mkdtemp(prefix="forgeops-issue-1358-", dir=parent))
     print("Results:", output, flush=True)
     if sys.platform == "linux" and shutil.which("podman"):
         if subprocess.run(["podman", "image", "exists", IMAGE]).returncode == 1:
             subprocess.run(["podman", "pull", IMAGE], check=True)
-    ci_image = build_image()
-    with tempfile.TemporaryDirectory(prefix="forgeops-upstream-") as tmp:
+    ci_image = build_image(scratch=output)
+    with tempfile.TemporaryDirectory(prefix="forgeops-upstream-", dir=output) as tmp:
         repo = args.repo
         if repo is None:
             repo = Path(tmp) / "source.git"
@@ -76,7 +81,7 @@ def main():
             proc = subprocess.run(command)
             record = json.loads((directory / "result.json").read_text(encoding="utf-8"))
             upstream = ci_summary(ci_rows, variant, BASE, record.get("changed_tree"), record.get("patch_sha256"))
-            with prepare_patch(repo, BASE, (FIXTURES / (variant + ".patch")).read_bytes(), allowed) as tree:
+            with prepare_patch(repo, BASE, (FIXTURES / (variant + ".patch")).read_bytes(), allowed, parent=Path(tmp)) as tree:
                 live = run_coverage(ci_image, tree, variant, directory / "live-ci.json")
             rows.append({"patch": variant, "status": record["status"], "reason": record["reason"],
                          "upstream_ci": upstream, "live_ci": live,

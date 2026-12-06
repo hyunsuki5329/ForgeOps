@@ -60,7 +60,7 @@ def _limit_result_file():
     resource.setrlimit(resource.RLIMIT_FSIZE, (RESULT_LIMIT, RESULT_LIMIT))
 
 
-def execute_worker(files, profile: str, worker: str, arguments: list[str]) -> dict:
+def execute_worker(files, profile: str, worker: str, arguments: list[str], *, scratch: Path | None = None) -> dict:
     pids, memory = PROFILES[profile]
     name = "forgeops-" + uuid.uuid4().hex
     result = {"reason": "RUNTIME_UNAVAILABLE", "cases": {}, "cleanup": "NOT_CREATED"}
@@ -79,7 +79,7 @@ def execute_worker(files, profile: str, worker: str, arguments: list[str]) -> di
             return result
         if _command("volume", "import", name, "-", data=_archive(files), stdout=subprocess.DEVNULL).returncode:
             return result
-        with tempfile.TemporaryFile() as output:
+        with tempfile.TemporaryFile(dir=scratch) as output:
             if profile == "python-unittest-threads":
                 worker = PIN_WORKER_CPU + worker
             proc = _command(
@@ -118,8 +118,8 @@ def execute_worker(files, profile: str, worker: str, arguments: list[str]) -> di
     return result
 
 
-def run_suite(files, test_dir: str, selected: list[str], profile: str = "python-unittest") -> dict:
-    result = execute_worker(files, profile, WORKER.read_text(encoding="utf-8"), [test_dir, *selected])
+def run_suite(files, test_dir: str, selected: list[str], profile: str = "python-unittest", *, scratch=None) -> dict:
+    result = execute_worker(files, profile, WORKER.read_text(encoding="utf-8"), [test_dir, *selected], scratch=scratch)
     record = result.pop("payload", None)
     if result["reason"] != "CHECK_EXECUTED":
         return result

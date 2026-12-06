@@ -55,6 +55,14 @@ class VerificationInputTests(unittest.TestCase):
         self.assertEqual(("PROTECTED_TEST_CHANGED", "tests/test_existing.py"),
                          (caught.exception.code, caught.exception.path))
 
+    def test_external_expectations_are_checked_against_full_tree_when_repo_is_a_subdirectory(self):
+        from tools.patch_verification.__main__ import _oracle
+        from tools.patch_verification.workspace import VerificationInputs
+        self.write("expected.json", "{}")
+        with self.assertRaises(LocalPatchError) as caught:
+            _oracle(self.repo / "tests", self.repo / "expected.json", VerificationInputs({}, {}, {}))
+        self.assertEqual("ORACLE_MUST_BE_OUTSIDE_WORKTREE", caught.exception.code)
+
     def test_work_requires_the_main_approval_for_this_run_and_exact_tree(self):
         from dataclasses import replace
         from tools.patch_verification.roles import PatchRun, propose

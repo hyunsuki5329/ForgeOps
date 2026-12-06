@@ -54,7 +54,7 @@ def _record_check(report, name, check):
         raise KeyboardInterrupt
 
 
-def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", oracle=None):
+def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", oracle=None, *, scratch=None):
     runs = {}
     stages = (("existing_before", inputs.baseline), ("existing_after", inputs.changed),
               ("regression_before", inputs.baseline), ("regression_after", inputs.changed))
@@ -63,7 +63,7 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", orac
         if name == "regression_before" and not added:
             return {"status": "INCONCLUSIVE", "reason": "REGRESSION_TEST_MISSING"}
         lifecycle.dispatch(name, {"command_calls": 1})
-        check = run_suite(snapshot | added, test_dir, list(added), profile)
+        check = run_suite(snapshot | added, test_dir, list(added), profile, scratch=scratch)
         _record_check(report, name, check)
         if check["cleanup"] == "CLEANUP_UNCONFIRMED":
             return {"status": "INCONCLUSIVE", "reason": "CLEANUP_UNCONFIRMED"}
@@ -90,7 +90,7 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", orac
     report["oracle_policy_sha256"] = oracle.digest
     for name, files in (("oracle_before", inputs.baseline), ("oracle_after", inputs.changed)):
         lifecycle.dispatch(name, {"command_calls": 1})
-        check = oracle.run(files, profile)
+        check = oracle.run(files, profile, scratch=scratch)
         _record_check(report, name, check)
         if check["cleanup"] == "CLEANUP_UNCONFIRMED":
             return {**verdict, "status": "INCONCLUSIVE", "reason": check["cleanup"]}
@@ -111,20 +111,24 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", orac
 def _oracle(repo, path, inputs):
     if path is None:
         return Oracle(inputs.oracle_policy) if inputs.oracle_policy is not None else None
-    if path.resolve().is_relative_to(repo.resolve()):
+    if any(path.resolve().is_relative_to(root) for root in _source_directories(repo)):
         raise LocalPatchError("ORACLE_MUST_BE_OUTSIDE_WORKTREE")
     with path.open("rb") as handle:
         return Oracle(handle.read(MAX_POLICY_BYTES + 1))
 
 
-def _output_directory(repo, output):
-    destination = output.resolve()
+def _source_directories(repo):
     protected = {repo.resolve()}
     for flag in ("--show-toplevel", "--absolute-git-dir", "--git-common-dir"):
         found = _git(repo, "rev-parse", "--path-format=absolute", flag)
         if not found.returncode:
             protected.add(Path(os.fsdecode(found.stdout.rstrip(b"\r\n"))).resolve())
-    if any(destination.is_relative_to(root) for root in protected):
+    return protected
+
+
+def _output_directory(repo, output):
+    destination = output.resolve()
+    if any(destination.is_relative_to(root) for root in _source_directories(repo)):
         raise LocalPatchError("OUTPUT_INSIDE_SOURCE")
     destination.mkdir(mode=0o700, exist_ok=False)
     return destination
@@ -158,7 +162,8 @@ def verify(args):
                 roles.begin_work(approval, prepared)
                 inputs = verification_inputs(prepared, approval.test_dir)
                 policy = _oracle(args.repo, args.oracle, inputs)
-                report.update(_checks(inputs, approval.test_dir, report, lifecycle, approval.profile, policy))
+                report.update(_checks(inputs, approval.test_dir, report, lifecycle, approval.profile, policy,
+                                      scratch=private))
     except KeyboardInterrupt:
         lifecycle.cancel()
         report.update(status="CANCELLED", reason="USER_CANCELLED")

@@ -86,12 +86,12 @@ class Oracle:
         except (ValueError, RecursionError):
             return missing
 
-    def run(self, files, profile):
+    def run(self, files, profile, *, scratch=None):
         module = self.module.replace(".", "/")
         if module + ".py" not in files and module + "/__init__.py" not in files:
             return {"reason": "ORACLE_MODULE_UNAVAILABLE", "cases": {}, "cleanup": "NOT_CREATED"}
         script = Path(__file__).with_name("oracle_worker.py").read_text(encoding="utf-8")
-        result = execute_worker(files, profile, script, [_wire(self.request())])
+        result = execute_worker(files, profile, script, [_wire(self.request())], scratch=scratch)
         observed = result.pop("payload", None)
         if result["reason"] == "CHECK_EXECUTED":
             result["cases"] = self.grade(observed)

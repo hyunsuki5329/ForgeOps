@@ -41,11 +41,12 @@ class VerificationInputTests(unittest.TestCase):
         self.write("pkg.py", "value = 2")
         self.write("tests/test_issue.py", "assert 2 == 2")
         inputs = self.inputs("pkg.py", "tests/test_issue.py")
-        self.assertEqual(b"value = 1\n", inputs.baseline["pkg.py"])
-        self.assertEqual(b"value = 2\n", inputs.changed["pkg.py"])
+        self.assertEqual(b"value = 1\n", inputs.baseline["pkg.py"].content)
+        self.assertEqual(b"value = 2\n", inputs.changed["pkg.py"].content)
         self.assertEqual(inputs.changed["tests/test_existing.py"], inputs.baseline["tests/test_existing.py"])
         self.assertNotIn("tests/test_issue.py", inputs.changed)
-        self.assertEqual({"tests/test_issue.py": b"assert 2 == 2\n"}, inputs.regressions)
+        self.assertEqual(["tests/test_issue.py"], list(inputs.regressions))
+        self.assertEqual(b"assert 2 == 2\n", inputs.regressions["tests/test_issue.py"].content)
 
     def test_original_test_remains_protected_even_if_user_allows_patch_path(self):
         self.write("tests/test_existing.py", "assert True")
@@ -59,6 +60,19 @@ class VerificationInputTests(unittest.TestCase):
         with self.assertRaises(LocalPatchError) as caught:
             self.inputs("tests/__init__.py")
         self.assertEqual("TEST_SUPPORT_CHANGED", caught.exception.code)
+
+    def test_executable_mode_only_change_reaches_read_only_archive(self):
+        from io import BytesIO
+        import tarfile
+        from tools.patch_verification.container import _archive
+        from tools.patch_verification.workspace import verification_inputs
+        self.git("update-index", "--chmod=+x", "pkg.py")
+        diff = self.git("diff", "--cached", "--binary")
+        with prepare_patch(self.repo, self.base, diff, ["pkg.py"]) as prepared:
+            inputs = verification_inputs(prepared, "tests")
+        for snapshot, mode in [(inputs.baseline, 0o444), (inputs.changed, 0o555)]:
+            with self.subTest(mode=mode), tarfile.open(fileobj=BytesIO(_archive(snapshot))) as archive:
+                self.assertEqual(mode, archive.getmember("pkg.py").mode)
 
     def test_cli_keeps_rejected_diff_and_reason_in_a_reopenable_run(self):
         self.write("tests/test_existing.py", "assert True")

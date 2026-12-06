@@ -99,7 +99,7 @@ def verify(args):
             raise LocalPatchError("PATCH_INPUT_TOO_LARGE")
         atomic_write_bytes(destination / "last.diff", diff)
         report.update(last_diff="last.diff", patch_sha256=sha256_bytes(diff))
-        with tempfile.TemporaryDirectory(prefix="forgeops-run-") as tmp:
+        with tempfile.TemporaryDirectory(prefix="forgeops-run-", dir=destination) as tmp:
             private = Path(tmp)
             with prepare_patch(args.repo, args.base, diff, args.allow, parent=private) as prepared:
                 report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,

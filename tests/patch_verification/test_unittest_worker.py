@@ -10,6 +10,16 @@ WORKER = Path(__file__).resolve().parents[2] / "tools/patch_verification/unittes
 
 
 class WorkerTests(unittest.TestCase):
+    def test_each_selected_regression_module_must_collect_a_test(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tests").mkdir()
+            (root / "tests/test_good.py").write_text("import unittest\nclass T(unittest.TestCase):\n def test_one(self): pass\n")
+            (root / "tests/test_empty.py").write_text("pass\n")
+            proc = subprocess.run([sys.executable, "-I", "-S", "-B", str(WORKER), "tests",
+                                   "tests/test_empty.py", "tests/test_good.py"], cwd=root, capture_output=True)
+            self.assertEqual(0, proc.returncode)
+            self.assertEqual(["tests/test_empty.py"], json.loads(proc.stdout)["empty_modules"])
     def run_fixture(self, text):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

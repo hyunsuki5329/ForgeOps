@@ -78,6 +78,7 @@ def main():
         os.dup2(sink.fileno(), sys.stderr.fileno())
     sys.path.insert(0, os.getcwd())
     loader = unittest.TestLoader()
+    empty_modules = []
     if len(sys.argv) == 2:
         suite = loader.discover(sys.argv[1])
     else:
@@ -88,11 +89,15 @@ def main():
             module = importlib.util.module_from_spec(spec)
             sys.modules[name] = module
             spec.loader.exec_module(module)
-            suite.addTests(loader.loadTestsFromModule(module))
+            collected = loader.loadTestsFromModule(module)
+            if not collected.countTestCases():
+                empty_modules.append(filename)
+            suite.addTests(collected)
     outcomes = Outcomes()
     suite.run(outcomes)
     with response:
-        json.dump({"cases": outcomes.cases, "diagnostics": outcomes.diagnostics}, response, sort_keys=True)
+        json.dump({"cases": outcomes.cases, "diagnostics": outcomes.diagnostics, "empty_modules": empty_modules},
+                  response, sort_keys=True)
 
 
 if __name__ == "__main__":

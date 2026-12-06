@@ -81,6 +81,23 @@ def _touched_paths(directory: Path, base: str, allowed: set[str]) -> tuple[str, 
     return tuple(paths)
 
 
+def _check_patch_scope(directory: Path, data: bytes, allowed: set[str]) -> None:
+    stats = _git(directory, "apply", "--numstat", "-z", "-", data=data)
+    if stats.returncode:
+        raise LocalPatchError("PATCH_INPUT_INVALID")
+    fields = iter(stats.stdout.split(b"\0")[:-1])
+    try:
+        for row in fields:
+            _, _, name = row.split(b"\t", 2)
+            paths = (name,) if name else (next(fields), next(fields))
+            for raw in paths:
+                path = _resource(raw.decode("utf-8"))
+                if path not in allowed:
+                    raise LocalPatchError("PATCH_RESOURCE_UNAUTHORIZED", path)
+    except (UnicodeDecodeError, ValueError, StopIteration) as error:
+        raise LocalPatchError("PATCH_INPUT_INVALID") from error
+
+
 @contextmanager
 def prepare_patch(repo: Path, base: str, patch: bytes,
                   allowed_paths: Sequence[str], *, parent: Path | None = None) -> Iterator[PreparedPatch]:
@@ -104,6 +121,7 @@ def prepare_patch(repo: Path, base: str, patch: bytes,
             raise LocalPatchError("BASE_COMMIT_INVALID")
         base_tree = _read(private, "rev-parse", base + "^{tree}").decode().strip()
         _read(private, "read-tree", base)
+        _check_patch_scope(private, patch, allowed)
         applied = _git(private, "apply", "--cached", "--whitespace=nowarn", "-", data=patch)
         if applied.returncode:
             lines = applied.stderr.splitlines()

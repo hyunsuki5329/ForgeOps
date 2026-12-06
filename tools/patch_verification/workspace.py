@@ -7,14 +7,20 @@ import re
 from .local_diff import LocalPatchError, PreparedPatch, _git, _read, _resource
 
 
+@dataclass(frozen=True)
+class SourceFile:
+    content: bytes
+    executable: bool
+
+
 @dataclass
 class VerificationInputs:
-    baseline: dict[str, bytes]
-    changed: dict[str, bytes]
-    regressions: dict[str, bytes]
+    baseline: dict[str, SourceFile]
+    changed: dict[str, SourceFile]
+    regressions: dict[str, SourceFile]
 
 
-def _tree_entries(patch: PreparedPatch, tree: str) -> dict[str, str]:
+def _tree_entries(patch: PreparedPatch, tree: str) -> dict[str, tuple[str, bool]]:
     entries = {}
     total_bytes = 0
     names = set()
@@ -36,7 +42,7 @@ def _tree_entries(patch: PreparedPatch, tree: str) -> dict[str, str]:
         total_bytes += length
         if length > 8 * 1024**2 or total_bytes > 64 * 1024**2 or len(entries) >= 10000:
             raise LocalPatchError("SNAPSHOT_LIMIT_EXCEEDED", name)
-        entries[name] = oid.decode("ascii")
+        entries[name] = (oid.decode("ascii"), mode == b"100755")
         names.add(name.casefold())
     return entries
 
@@ -66,11 +72,15 @@ def _read_blobs(patch: PreparedPatch, oids: set[str]) -> dict[str, bytes]:
     return blobs
 
 
-def changed_files(patch: PreparedPatch) -> dict[str, bytes]:
+def _files(entries, blobs):
+    return {name: SourceFile(blobs[oid], executable) for name, (oid, executable) in entries.items()}
+
+
+def changed_files(patch: PreparedPatch) -> dict[str, SourceFile]:
     """Read the exact candidate tree for the separate upstream CI comparison."""
     entries = _tree_entries(patch, patch.changed_tree)
-    blobs = _read_blobs(patch, set(entries.values()))
-    return {name: blobs[oid] for name, oid in entries.items()}
+    blobs = _read_blobs(patch, {oid for oid, _ in entries.values()})
+    return _files(entries, blobs)
 
 
 def verification_inputs(patch: PreparedPatch, test_dir: str) -> VerificationInputs:
@@ -90,9 +100,7 @@ def verification_inputs(patch: PreparedPatch, test_dir: str) -> VerificationInpu
                 ".coveragerc", "conftest.py", "Makefile", "pyproject.toml", "pytest.ini",
                 "setup.cfg", "setup.py", "tox.ini", "verification-profile.json"}):
             raise LocalPatchError("VERIFICATION_PROFILE_CHANGED", path)
-    blobs = _read_blobs(patch, set(before.values()) | set(after.values()))
-    return VerificationInputs(
-        baseline={name: blobs[oid] for name, oid in before.items()},
-        changed={name: blobs[oid] for name, oid in after.items() if name not in regressions},
-        regressions={name: blobs[after[name]] for name in sorted(regressions)},
-    )
+    blobs = _read_blobs(patch, {oid for oid, _ in set(before.values()) | set(after.values())})
+    changed = _files(after, blobs)
+    new_tests = {name: changed.pop(name) for name in sorted(regressions)}
+    return VerificationInputs(baseline=_files(before, blobs), changed=changed, regressions=new_tests)

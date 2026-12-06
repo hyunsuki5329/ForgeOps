@@ -33,11 +33,11 @@ def _command(*args, data=None, timeout=30, **options):
 def _archive(files):
     payload = io.BytesIO()
     with tarfile.open(fileobj=payload, mode="w") as archive:
-        for name, content in files.items():
+        for name, file in files.items():
             item = tarfile.TarInfo(name)
-            item.size = len(content)
-            item.mode = 0o444
-            archive.addfile(item, io.BytesIO(content))
+            item.size = len(file.content)
+            item.mode = 0o555 if file.executable else 0o444
+            archive.addfile(item, io.BytesIO(file.content))
     return payload.getvalue()
 
 
@@ -60,7 +60,7 @@ def _limit_result_file():
     resource.setrlimit(resource.RLIMIT_FSIZE, (RESULT_LIMIT, RESULT_LIMIT))
 
 
-def run_suite(files: dict[str, bytes], test_dir: str, selected: list[str],
+def run_suite(files, test_dir: str, selected: list[str],
               profile: str = "python-unittest") -> dict:
     pids, memory = PROFILES[profile]
     name = "forgeops-" + uuid.uuid4().hex
@@ -101,7 +101,13 @@ def run_suite(files: dict[str, bytes], test_dir: str, selected: list[str],
                 return result
             output.seek(0)
             record = json.loads(output.read(RESULT_LIMIT))
-        if not isinstance(record, dict) or set(record) != {"cases", "diagnostics"}:
+        if not isinstance(record, dict) or set(record) != {"cases", "diagnostics", "empty_modules"}:
+            return result
+        empty = record["empty_modules"]
+        if not isinstance(empty, list) or any(name not in selected for name in empty):
+            return result
+        if empty:
+            result.update(reason="REGRESSION_MODULE_EMPTY", empty_modules=empty)
             return result
         cases = record["cases"]
         if (not isinstance(cases, dict) or len(cases) > 10000

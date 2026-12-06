@@ -72,3 +72,13 @@ class LocalDiffTests(unittest.TestCase):
         self.assertEqual((caught.exception.code, caught.exception.path),
                          ("PATCH_RESOURCE_UNAUTHORIZED", "totals.py"))
         self.verify_source()
+
+    def test_out_of_scope_file_is_named_even_when_its_hunk_conflicts(self):
+        from tools.patch_verification.local_diff import LocalPatchError, prepare_patch
+        first, second = self.patch.split(b"diff --git a/totals.py")
+        broken = first + b"diff --git a/totals.py" + second.replace(b"-value = 1", b"-value = 9")
+        with self.assertRaises(LocalPatchError) as caught:
+            with prepare_patch(self.root, self.base, broken, ["prices.py"]):
+                self.fail("unapproved patch accepted")
+        self.assertEqual(("PATCH_RESOURCE_UNAUTHORIZED", "totals.py"), (caught.exception.code, caught.exception.path))
+        self.verify_source()

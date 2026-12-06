@@ -129,6 +129,8 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 | 기존 CI 비교 | `09b7583` · [upstream 검사 18개](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950) · [실행 원본과 해시](../../artifacts/verification/w10-issue-1358-upstream.json) | 세 패치가 각각 6개 Python 환경에서 upstream CI를 통과했다. CPython 3.11은 정적 검사·문서·패키지 빌드까지 실행했다. |
 | 일반 실패 trace와 정리 실패 보존 | `ac26a65` · `python -m pytest -q tests/lifecycle_trace/test_lifecycle.py tests/lifecycle_trace/test_trace.py tests/patch_verification/test_workspace.py tests/patch_verification/test_container.py` | 실패 실행이 추가 dispatch를 닫고 검사 근거, 마지막 diff, 실제 정리 상태와 다음 행동을 기록한다. 해당 커밋에서 34개 검사와 21개 하위 사례가 통과했다. |
 
+2026-12-06 UTC · [Linux 실행, 소스 `4f0ba19`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47609925410). 두 정상 패치는 기존 테스트가 각각 935개 통과·5개 건너뜀이었고, 새 테스트 4개 중 3개가 실패에서 통과로 바뀌었다. 후보 밖에서 보관한 별도 API 기대값으로 두 정상 패치를 확인했다. 기존 테스트를 완화한 패치는 기존 CI를 통과했지만 ForgeOps가 거부했다. `python -m tools.patch_verification.demo`로 재현한다. VG-024의 무결성과 공개 범위·라이선스가 각각 E2로 통과했다. [검증 영수증](../../artifacts/portfolio/issue-1358-receipt.json)에서 실행 커밋과 체크섬을 확인할 수 있다. WBS-029에는 실제 역할별 실행과 취소 증빙, WBS-030에는 같은 커밋의 보호된 main 검증이 남아 있다.
+
 기존 fixture 진입점도 `40c0858`에서 `python -m pytest -q tests/patch_verification/test_profiles.py`로 검증했다. 한 줄·두 줄의 정상 구현, 틀린 반환값, 정적 검사에서 지원하지 않는 호출을 구분하고 VG-013 세 등록 명령을 재실행했다.
 
 ## 5. Phase 2~4 상위 마일스톤

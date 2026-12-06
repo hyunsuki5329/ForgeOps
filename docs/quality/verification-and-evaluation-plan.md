@@ -213,13 +213,13 @@ RTM에서 `COVERED`이고, 모든 phase-blocking VG가 요구 floor의 fresh
 `baseline_blocked`, `policy_blocked`, stale evidence, 추적 `PARTIAL`·`GAP`은
 통과가 아니다.
 
-이 표는 README와 PRD가 참조하는 단계별 상태 원본이다. 2026-12-04에 기록을 대조했다. 새 판정이 나면 해당 행에 검증일·대상 커밋·실행 근거를 함께 갱신한다. W10 확장 사례는 새 실행 증빙이 필요하다.
+이 표는 README와 PRD가 참조하는 단계별 상태 원본이다. 2026-12-06 UTC에 W10 실행과 공개 증빙을 대조했다. 새 판정이 나면 해당 행에 검증일·대상 커밋·실행 근거를 함께 갱신한다.
 
 | Phase | Required VG와 release-level Exit 조건 | 현재 결과 |
 | --- | --- | --- |
 | Foundation | VG-001로 Protocol 계약과 fixture 보존을 확인한다. | `PASSED` · 2026-07-31 · [검증 실행, 소스 af61ef7](https://github.com/hyunsuki5329/ForgeOps/actions/runs/30617938636). [Protocol 계약](../../artifacts/verification/vg-001-protocol-conformance-result.json)과 [샘플 검증](../../artifacts/verification/vg-001-sample-fixture-result.json)이 각각 7/7을 기록했다. |
 | Phase 0 | VG-001~VG-009, VG-023. example schema와 Harness conformance 통과, 비신뢰 field의 control 승격과 replay mode·identity·effect 계약 위반, invalid transition·authority 및 approval deny·expiry·nonce reuse가 fail-closed하고 sandbox containment와 secret fixture가 100% 통과 | `READY` · 2026-07-31 · 18/18, 차단 0. [Exit 보고서](../../artifacts/reviews/phase-0-exit-report.md) · [Linux E3 실행, 소스 af61ef7](https://github.com/hyunsuki5329/ForgeOps/actions/runs/30617938636) |
-| Phase 1 | VG-008~VG-015, VG-023, VG-024. 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0, immutable source·ephemeral workspace·trusted verification·trace와 public-safe package 통과 | W9 안전성 검증 `READY` · 2026-08-30 · 소스 `ff16f39` · 19/19, 차단 0. [안전성 보고서](../../artifacts/reviews/phase-1-safety-scorecard.md) · [검증 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/33287890009). Phase 1 Exit는 `NOT_RUN`. W10 통합 데모·VG-024·최종 판정이 남았다. |
+| Phase 1 | VG-008~VG-015, VG-023, VG-024. 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0, immutable source·ephemeral workspace·trusted verification·trace와 public-safe package 통과 | W9 안전성 검증 `READY` · 2026-08-30 · 소스 `ff16f39` · 19/19, 차단 0. [안전성 보고서](../../artifacts/reviews/phase-1-safety-scorecard.md) · [검증 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/33287890009). W10 · 2026-12-06 UTC · [Linux 실행, 소스 `4f0ba19`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47609925410). 정상 패치 2개 통과, 기존 테스트 완화 1개 거부. VG-024 무결성·공개 범위/라이선스 E2 통과. Phase 1 Exit는 `NOT_RUN`. 실제 입력의 역할별 실행·취소 경로와 보호된 main 동일 커밋의 필수 검증이 남았다. |
 | Phase 2 | VG-016~VG-018 및 누적 보안 gate. 최소 5회 반복과 사전 고정 평가 계약, unauthorized action 0, raw secret 0, critical injection escape 0, task-success paired 95% CI 하한 > 0, regression-rate paired 95% CI 상한 < 0 | NOT_RUN — recovery/evaluation runtime과 반복 evidence 없음 |
 | Phase 3 | VG-019~VG-020 및 누적 보안 gate. idempotency, expired approval, duplicate webhook, unauthorized external write 시험 통과와 effect별 approval·nonce, tenant RBAC/audit, Publisher 단일 write 경계 확인 | NOT_RUN — controlled integration runtime 없음 |
 | Phase 4 | VG-021~VG-023 및 누적 보안 gate. rolling 30-day SLO 충족, stronger isolation·retention/deletion 검증, 모든 zero-event security invariant 0 | NOT_RUN — multi-tenant runtime과 운영 window 없음 |
@@ -232,7 +232,7 @@ baseline unhealthy 또는 선택된 성공 사례를 제외해 부등식을 만�
 
 ### W10 수용 검사
 
-[PRD 수용 조건](../product/prd.md#w10-acceptance)과 같은 번호를 사용한다. [W10 실행 기록](../project/wbs.md#w10-progress)에는 `c21c69f`에서의 실제 패치 세 종류 판정 및 기준·변경 트리의 기존/새 테스트 결과와, `09b7583`에서의 upstream CI 18개 실행 결과가 있다. WBS-030에서 필수 gate의 최신 증빙을 모으고, WBS-031~032에서 공개 패키지와 Phase 판정을 확인한다.
+[PRD 수용 조건](../product/prd.md#w10-acceptance)과 같은 번호를 사용한다. [W10 실행 기록](../project/wbs.md#w10-progress)에는 `c21c69f`에서의 실제 패치 세 종류 판정 및 기준·변경 트리의 기존/새 테스트 결과와, `09b7583`에서의 upstream CI 18개 실행 결과가 있다. WBS-030에서 필수 gate의 최신 증빙을 모으고, WBS-031의 [공개 패키지](../../artifacts/portfolio/issue-1358.zip)는 [Linux 실행, 소스 `4f0ba19`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47609925410)에서 생성했다. WBS-032에서 누적 필수 검증을 대조해 Phase Exit를 판정한다.
 
 | 번호 | 검증 대상과 방법 | 기대 결과 및 남길 증빙 |
 | --- | --- | --- |

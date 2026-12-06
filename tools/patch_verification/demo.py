@@ -14,7 +14,6 @@ from .container import IMAGE
 from .comparison import ci_summary, render_comparison
 from .live_ci import build_image, run_coverage
 from .local_diff import prepare_patch
-from .workspace import changed_files
 
 
 UPSTREAM = "https://github.com/more-itertools/more-itertools.git"
@@ -78,7 +77,7 @@ def main():
             record = json.loads((directory / "result.json").read_text(encoding="utf-8"))
             upstream = ci_summary(ci_rows, variant, BASE, record.get("changed_tree"), record.get("patch_sha256"))
             with prepare_patch(repo, BASE, (FIXTURES / (variant + ".patch")).read_bytes(), allowed) as tree:
-                live = run_coverage(ci_image, changed_files(tree))
+                live = run_coverage(ci_image, tree, variant, directory / "live-ci.json")
             rows.append({"patch": variant, "status": record["status"], "reason": record["reason"],
                          "upstream_ci": upstream, "live_ci": live,
                          "exit_code": proc.returncode, "checks": [
@@ -94,7 +93,7 @@ def main():
     if os.environ.get("GITHUB_REPOSITORY") == "hyunsuki5329/ForgeOps":
         producer.update(run_id=os.environ["GITHUB_RUN_ID"], attempt=os.environ["GITHUB_RUN_ATTEMPT"])
     atomic_write_json(output / "comparison.json", {"issue": UPSTREAM.removesuffix(".git") + "/issues/1358", "producer": producer,
-                      "base": BASE, "verifier_image": IMAGE, "results": rows})
+                      "base": BASE, "verifier_image": IMAGE, "upstream_ci_image": ci_image, "results": rows})
     atomic_write_bytes(output / "comparison.html", render_comparison(rows, BASE).encode("utf-8"))
     for row in rows:
         print(f"{row['patch']:10} make coverage={row['live_ci']['status']:8} "

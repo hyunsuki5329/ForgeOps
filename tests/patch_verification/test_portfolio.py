@@ -1,8 +1,36 @@
 import json
+from pathlib import Path
+import tempfile
 import unittest
 
 
 class PortfolioTests(unittest.TestCase):
+    def test_live_ci_binds_observed_command_and_exit_to_patch_tree_and_image(self):
+        from tools.patch_verification.portfolio import validate_live_ci, PortfolioError
+        identity = dict(patch="direct", base="a"*40, tree="b"*40, patch_sha256="c"*64, image="d"*64)
+        observed = dict(identity, command="make coverage", status="PASSED", cleanup="REMOVED",
+                        exit_code=0, coverage_percent=100)
+        validate_live_ci(observed, identity)
+        for changes in ({"tree": "e"*40}, {"image":"e"*64}, {"coverage_percent": 0},
+                        {"status": "FAILED"}, {"command":"make test"}, {"exit_code":False},
+                        {"cleanup":"NOT_CREATED"}, {"unknown": 1}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(PortfolioError, "LIVE_CI"):
+                validate_live_ci({**observed, **changes}, identity)
+    def test_saved_package_matches_imported_receipt_and_a_changed_hash_is_rejected(self):
+        from tools.patch_verification.portfolio import inspect_receipt, PortfolioError
+        source = Path(__file__).resolve().parents[2] / "artifacts/portfolio"
+        package = source / "issue-1358.zip"
+        receipt = source / "issue-1358-receipt.json"
+        result = inspect_receipt(package, receipt)
+        self.assertEqual("MATCHED", result["status"])
+        self.assertEqual(["PASSED", "PASSED", "POLICY_BLOCKED"], [r["status"] for r in result["cases"]])
+        with tempfile.TemporaryDirectory() as tmp:
+            altered = Path(tmp) / "receipt.json"
+            actual = json.loads(receipt.read_bytes())
+            actual["package_sha256"] = "0" * 64
+            altered.write_text(json.dumps(actual))
+            with self.assertRaisesRegex(PortfolioError, "RECEIPT_MISMATCH"):
+                inspect_receipt(package, altered)
     def test_modified_index_extra_payload_and_unlicensed_diff_are_rejected(self):
         from tools.patch_verification.portfolio import index_files, validate_files, PortfolioError
         files = {"README.md": b"example", "patches/direct.patch": b"unreviewed content"}

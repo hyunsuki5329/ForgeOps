@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
 
 from tools.lifecycle_trace.model import atomic_write_bytes, atomic_write_json, canonical_hash
 from tools.secret_artifact_security.verify import SecretArtifactError, TEST_MARKER, validate_public_projection
@@ -69,11 +69,14 @@ def static_payload():
             **{"patches/" + key + ".patch": (FIXTURES / (key + ".patch")).read_bytes() for key in PATHS}}
 
 
+def package_names():
+    return {"README.md", "LICENSE", "LICENSE.upstream", "index.json", "metrics.json", "provenance.json",
+            *("patches/" + key + ".patch" for key in PATHS), *("traces/" + key + ".json" for key in PATHS)}
+
+
 def validate_files(files):
     static = static_payload()
-    expected = set(static) | {"index.json", "metrics.json", "provenance.json",
-                              *("traces/" + key + ".json" for key in PATHS)}
-    if set(files) != expected or any(len(data) > 65536 for data in files.values()):
+    if set(files) != package_names() or any(len(data) > 65536 for data in files.values()):
         raise PortfolioError("PACKAGE_CONTENT_INVALID")
     index = index_files({k: v for k, v in files.items() if k != "index.json"})
     if index != files["index.json"]:
@@ -86,7 +89,18 @@ def validate_files(files):
         scan_text(name, data)
 
 
-def _project_case(directory, variant, row, ci_rows):
+def validate_live_ci(observed, identity):
+    required = set(identity) | {"command", "exit_code", "status", "cleanup", "coverage_percent"}
+    if (not isinstance(observed, dict) or set(observed) != required
+            or any(observed[k] != v for k, v in identity.items())
+            or not isinstance(observed["image"], str) or not re.fullmatch(r"[0-9a-f]{64}", observed["image"])
+            or (observed["command"], observed["status"], observed["cleanup"]) != ("make coverage", "PASSED", "REMOVED")
+            or type(observed["exit_code"]) is not int or observed["exit_code"] != 0
+            or type(observed["coverage_percent"]) is not int or not 99 <= observed["coverage_percent"] <= 100):
+        raise PortfolioError("LIVE_CI_EVIDENCE_INVALID")
+
+
+def _project_case(directory, variant, row, ci_rows, ci_image):
     record = json.loads((directory / "result.json").read_bytes())
     trace = json.loads((directory / "trace.json").read_bytes())
     manifest_hash = trace.pop("manifest_hash")
@@ -97,27 +111,39 @@ def _project_case(directory, variant, row, ci_rows):
             ("SUCCESS" if record["status"] == "PASSED" else record["status"])):
         raise PortfolioError("CASE_IDENTITY_MISMATCH")
     ci = ci_summary(ci_rows, variant, BASE, record["changed_tree"], sha(patch))
+    live = json.loads((directory / "live-ci.json").read_bytes())
+    validate_live_ci(live, dict(patch=variant, base=BASE, tree=record["changed_tree"],
+                                patch_sha256=sha(patch), image=ci_image))
+    if live != row["live_ci"] or ci["status"] == "NOT_RUN":
+        raise PortfolioError("LIVE_CI_OBSERVATION_MISMATCH")
     if (record["status"], record["reason"], ci) != (row["status"], row["reason"], row["upstream_ci"]):
         raise PortfolioError("OBSERVATION_MISMATCH")
     if (record["paid_calls"] != 0 or any(record["budget"]["usage"][k] for k in ("repair_attempts", "cost_microunits"))
             or record["cleanup"]["git_workspace"] != "REMOVED"):
         raise PortfolioError("UNEXPECTED_EFFECT")
     runs = {c["check"]: c["cases"] for c in record["checks"]}
+    transitions = {}
     if variant == "weakened":
         if runs or record.get("path") != "tests/test_recipes.py":
             raise PortfolioError("PROTECTED_TEST_EVIDENCE_INVALID")
-    elif (compare_checks(runs)["status"] != "PASSED"
-          or list(runs) != ["existing_before", "existing_after", "regression_before", "regression_after"]
-          or any(c["reason"] != "CHECK_EXECUTED" or c["cleanup"] != "REMOVED" for c in record["checks"])):
-        raise PortfolioError("CHECK_EVIDENCE_INVALID")
+    else:
+        recomputed = compare_checks(runs)
+        if (recomputed["status"] != "PASSED" or recomputed["reason"] != record["reason"]
+                or len(record["checks"]) != 4
+                or list(runs) != ["existing_before", "existing_after", "regression_before", "regression_after"]
+                or any(c["reason"] != "CHECK_EXECUTED" or c["cleanup"] != "REMOVED" for c in record["checks"])):
+            raise PortfolioError("CHECK_EVIDENCE_INVALID")
+        transitions = recomputed["transitions"]
+    if transitions != record.get("transitions", {}):
+        raise PortfolioError("REGRESSION_TRANSITION_MISMATCH")
     evidence = [{"check": k, "outcomes": dict(Counter(cases.values()))} for k, cases in runs.items()]
     if trace["cleanup"] != {"git_workspace": "REMOVED", "runtime_checks": ["REMOVED"] * len(runs)}:
         raise PortfolioError("CLEANUP_EVIDENCE_INVALID")
     return {"patch": variant, "patch_sha256": sha(patch), "base": BASE, "tree": record["changed_tree"],
             "status": record["status"], "reason": record["reason"], "manifest_hash": manifest_hash,
-            "checks": evidence, "transitions": dict(Counter(record.get("transitions", {}).values())),
+            "checks": evidence, "transitions": dict(Counter(transitions.values())),
             "cleanup": trace["cleanup"], "elapsed_ms": record["budget"]["elapsed_ms"],
-            "upstream_ci": ci, "live_ci": row["live_ci"], "profile": record["profile"],
+            "upstream_ci": ci, "live_ci": live, "profile": record["profile"],
             "paid_calls": record["paid_calls"], "cost_microunits": record["budget"]["usage"]["cost_microunits"]}
 
 
@@ -127,7 +153,8 @@ def build_files(source: Path):
     if comparison["base"] != BASE or not comparison_succeeded(rows):
         raise PortfolioError("COMPARISON_INCOMPLETE")
     ci_rows = json.loads(CI_EVIDENCE.read_bytes())["jobs"]
-    traces = [_project_case(source / row["patch"], row["patch"], row, ci_rows) for row in rows]
+    traces = [_project_case(source / row["patch"], row["patch"], row, ci_rows, comparison["upstream_ci_image"])
+              for row in rows]
     files = static_payload()
     for trace in traces:
         files["traces/" + trace["patch"] + ".json"] = encoded(trace)
@@ -169,17 +196,41 @@ def archive(files):
     return output.getvalue()
 
 
-def verify(source, package, command):
-    expected = build_files(source)
-    blob = package.read_bytes()
+def read_package(package):
+    with package.open("rb") as stream:
+        blob = stream.read(262145)
     if len(blob) > 262144:
         raise PortfolioError("PACKAGE_TOO_LARGE")
     with ZipFile(io.BytesIO(blob)) as handle:
         members = handle.infolist()
-        if len(members) != len(expected) or any(m.filename not in expected or m.file_size > 65536 for m in members):
+        names = package_names()
+        if len(members) != len(names) or any(m.filename not in names or m.file_size > 65536 for m in members):
             raise PortfolioError("PACKAGE_CONTENT_INVALID")
         files = {m.filename: handle.read(m) for m in members}
     validate_files(files)
+    return blob, files
+
+
+def inspect_receipt(package, receipt_path):
+    blob, files = read_package(package)
+    receipt = json.loads(receipt_path.read_bytes())
+    provenance = json.loads(files["provenance.json"])
+    traces = [json.loads(files["traces/" + key + ".json"]) for key in PATHS]
+    expected_producer = {key: receipt[key] for key in ("commit", "run_id", "attempt")}
+    expected_cases = {t["patch"]: t["manifest_hash"] for t in traces}
+    if (receipt["repository_id"] != 1297364998 or provenance["producer"] != expected_producer
+            or sha(blob) != receipt["package_sha256"] or sha(files["index.json"]) != receipt["index_sha256"]
+            or expected_cases != receipt["cases"]):
+        raise PortfolioError("RECEIPT_MISMATCH")
+    return {"status": "MATCHED", "producer": expected_producer, "package_sha256": sha(blob),
+            "cases": [{"patch": t["patch"], "status": t["status"], "reason": t["reason"],
+                       "make_coverage": t["live_ci"]["status"], "upstream_matrix": t["upstream_ci"]["status"]}
+                      for t in traces]}
+
+
+def verify(source, package, command):
+    expected = build_files(source)
+    blob, files = read_package(package)
     if files != expected:
         raise PortfolioError("EVIDENCE_CONTENT_MISMATCH")
     return {"gate_id": "VG-024", "profile_id": PROFILE, "command_id": command, "status": "PASSED",
@@ -190,13 +241,19 @@ def verify(source, package, command):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("build", *COMMANDS))
-    parser.add_argument("--inputs", type=Path, required=True)
+    parser.add_argument("command", choices=("build", "inspect", *COMMANDS))
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--inputs", type=Path)
+    source.add_argument("--receipt", type=Path)
     parser.add_argument("--package", type=Path, required=True)
     parser.add_argument("--result", type=Path)
     args = parser.parse_args()
+    if (args.command == "inspect") != (args.receipt is not None):
+        parser.error("inspect requires --receipt; fresh verification requires --inputs")
     try:
-        if args.command == "build":
+        if args.command == "inspect":
+            print(json.dumps(inspect_receipt(args.package, args.receipt), indent=2))
+        elif args.command == "build":
             atomic_write_bytes(args.package, archive(build_files(args.inputs)))
         else:
             result = verify(args.inputs, args.package, args.command)
@@ -204,7 +261,7 @@ def main():
                 atomic_write_json(args.result, result)
             print(json.dumps(result))
         return 0
-    except (ValueError, OSError, KeyError, TypeError, subprocess.SubprocessError) as error:
+    except (ValueError, OSError, KeyError, TypeError, BadZipFile, subprocess.SubprocessError) as error:
         print(str(error), file=sys.stderr)
         return 1
 

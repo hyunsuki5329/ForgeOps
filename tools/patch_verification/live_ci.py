@@ -8,6 +8,8 @@ import tempfile
 import uuid
 
 from .container import PIN_WORKER_CPU, _archive, _command, _limit_result_file, _remove
+from tools.lifecycle_trace.model import atomic_write_json
+from .workspace import changed_files
 
 
 def build_image() -> str | None:
@@ -30,7 +32,15 @@ def build_image() -> str | None:
         return None
 
 
-def run_coverage(image, files):
+def run_coverage(image, prepared, variant, receipt_path):
+    result = _run_coverage(image, changed_files(prepared))
+    result.update(patch=variant, base=prepared.base_commit, tree=prepared.changed_tree,
+                  patch_sha256=prepared.patch_sha256)
+    atomic_write_json(receipt_path, result)
+    return result
+
+
+def _run_coverage(image, files):
     result = {"command": "make coverage", "status": "NOT_RUN", "image": image,
               "cleanup": "NOT_CREATED", "exit_code": None}
     if image is None:

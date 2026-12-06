@@ -32,9 +32,11 @@ def write_view(directory: Path, report: dict) -> None:
         rows.append("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in fields) + "</tr>")
     receipt = {**report["cleanup"], "runtime_checks": [check["cleanup"] for check in report["checks"]]}
     residue = "CLEANUP_UNCONFIRMED" in (receipt["git_workspace"], *receipt["runtime_checks"])
-    trace.append("SYSTEM", "CLEANUP_FAILED" if residue else "CLEANUP_VERIFIED", len(rows) + 2,
+    if report["status"] == "CANCELLED":
+        trace.append("MAIN", "RUN_CANCELLED", len(trace.events) + 1, evidence_refs=("EVID-DECISION",))
+    trace.append("SYSTEM", "CLEANUP_FAILED" if residue else "CLEANUP_VERIFIED", len(trace.events) + 1,
                  evidence_refs=("EVID-DECISION",), artifact_refs=("ART-RESULT",))
-    reason = "SUCCESS" if report["status"] == "PASSED" else report["status"]
+    reason = {"PASSED": "SUCCESS", "CANCELLED": "USER_CANCELLED"}.get(report["status"], report["status"])
     trace.finalize(reason, NEXT_ACTIONS[reason], receipt)
     manifest = trace.validate()
     atomic_write_json(directory / "trace.json", manifest)

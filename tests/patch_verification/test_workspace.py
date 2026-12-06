@@ -116,3 +116,40 @@ class VerificationInputTests(unittest.TestCase):
             self.assertIn("PROTECTED_TEST_CHANGED", html)
             self.assertIn('href="last.diff"', html)
             self.assertIn("tests/test_existing.py", html)
+
+    def test_cancelled_command_keeps_last_diff_and_actual_runtime_cleanup(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools.patch_verification.__main__ import verify
+        self.write("pkg.py", "value = 9")
+        diff = self.git("diff", "--binary")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            candidate = root / "fix.diff"
+            candidate.write_bytes(diff)
+            for cleanup in ("REMOVED", "CLEANUP_UNCONFIRMED"):
+                with self.subTest(cleanup=cleanup):
+                    output = root / cleanup
+                    args = SimpleNamespace(repo=self.repo, base=self.base, patch=candidate,
+                                           allow=["pkg.py"], output=output, test_dir="tests",
+                                           oracle=None, profile="python-unittest", max_repairs=0, max_cost_microunits=0)
+                    observation = {"reason": "USER_CANCELLED", "cases": {}, "cleanup": cleanup}
+                    if cleanup == "CLEANUP_UNCONFIRMED":
+                        observation["cleanup_resource"] = "forgeops-test-residue"
+                    with patch("tools.patch_verification.__main__.run_suite", return_value=observation) as run:
+                        self.assertEqual(130, verify(args))
+                    run.assert_called_once()
+                    report = json.loads((output / "result.json").read_bytes())
+                    self.assertEqual(("CANCELLED", "USER_CANCELLED", "STOP"),
+                                     (report["status"], report["reason"], report["next_action"]))
+                    self.assertEqual(diff, (output / "last.diff").read_bytes())
+                    self.assertEqual("RUN_CANCELLED", report["budget"]["stop_reason"])
+                    self.assertEqual("REMOVED", report["cleanup"]["git_workspace"])
+                    self.assertEqual(cleanup, report["checks"][0]["cleanup"])
+                    trace = json.loads((output / "trace.json").read_bytes())
+                    self.assertEqual("USER_CANCELLED", trace["terminal"]["reason"])
+                    self.assertIn("RUN_CANCELLED", [event["code"] for event in trace["events"]])
+                    self.assertEqual("CLEANUP_FAILED" if cleanup == "CLEANUP_UNCONFIRMED" else "CLEANUP_VERIFIED",
+                                     trace["events"][-1]["code"])
+                    if cleanup == "CLEANUP_UNCONFIRMED":
+                        self.assertIn("forgeops-test-residue", (output / "view.html").read_text(encoding="utf-8"))

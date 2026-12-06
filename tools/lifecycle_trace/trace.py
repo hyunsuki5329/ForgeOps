@@ -180,9 +180,12 @@ class TraceManifest:
                         or any(type(count) is not int or count < 0 for count in counts.values())):
                     raise LifecycleError("TRACE_CLEANUP_INVALID")
             residual = any(receipt["remaining"].values())
-        if residual and (not self.terminal or self.terminal.get("reason") not in {"FAILED", "INCONCLUSIVE"}
-                         or not any(e["code"] == "CLEANUP_FAILED" for e in self.events)):
-            raise LifecycleError("TRACE_CLEANUP_INVALID")
+        if residual:
+            codes = {event["code"] for event in self.events}
+            reason = self.terminal.get("reason") if self.terminal else None
+            cancelled = reason == "USER_CANCELLED" and "RUN_CANCELLED" in codes
+            if "CLEANUP_FAILED" not in codes or (reason not in {"FAILED", "INCONCLUSIVE"} and not cancelled):
+                raise LifecycleError("TRACE_CLEANUP_INVALID")
 
 
 def render_trace_html(manifest: dict[str, object], *, title: str = "ForgeOps W8 Trace") -> str:

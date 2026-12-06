@@ -27,7 +27,7 @@ python -m tools.patch_verification verify --repo ../project --base COMMIT_SHA --
 python -m tools.patch_verification show ../run-1
 ```
 
-현재 프로필은 표준 라이브러리 `unittest`를 사용합니다. 결과 디렉터리의 `view.html`을 열면 실패한 검사, 정리 결과, 다음 행동과 입력 diff를 볼 수 있습니다. 테스트별 전후 결과는 `result.json`, 이벤트는 `trace.json`, 원본 패치는 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다.
+현재 프로필은 표준 라이브러리 `unittest`를 사용합니다. 결과 디렉터리의 `view.html`을 열면 실패한 검사, 정리 결과, 다음 행동과 입력 diff를 볼 수 있습니다. 테스트별 전후 결과는 `result.json`, 이벤트는 `trace.json`, 원본 패치는 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다. 실행 중 Ctrl-C를 누르면 이후 검사를 중단하고 종료 코드 130과 `USER_CANCELLED`를 기록합니다. 이때도 같은 경로에서 마지막 diff, 진행 중이던 검사와 정리 결과를 확인할 수 있습니다.
 
 ## ForgeOps란?
 

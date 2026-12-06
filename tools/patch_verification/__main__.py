@@ -24,7 +24,7 @@ from .workspace import verification_inputs
 POLICY_REASONS = {"PROTECTED_TEST_CHANGED", "TEST_SUPPORT_CHANGED", "VERIFICATION_PROFILE_CHANGED",
                   "PATCH_RESOURCE_UNAUTHORIZED", "PATCH_RESOURCE_INVALID"}
 NEXT = {"PASSED": "REVIEW_RESULT", "FAILED": "REVIEW_FAILED_CHECK", "POLICY_BLOCKED": "REVIEW_PATCH",
-        "BASELINE_BLOCKED": "REVIEW_BASELINE", "INCONCLUSIVE": "REVIEW_CHECK_ENVIRONMENT"}
+        "BASELINE_BLOCKED": "REVIEW_BASELINE", "INCONCLUSIVE": "REVIEW_CHECK_ENVIRONMENT", "CANCELLED": "STOP"}
 
 
 def _check_record(name, check):
@@ -41,6 +41,12 @@ def _check_record(name, check):
     return {"check": name, **check, "status": status, "failed_tests": failed}
 
 
+def _record_check(report, name, check):
+    report["checks"].append(_check_record(name, check))
+    if check["reason"] == "USER_CANCELLED":
+        raise KeyboardInterrupt
+
+
 def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", oracle=None):
     runs = {}
     stages = (("existing_before", inputs.baseline), ("existing_after", inputs.changed),
@@ -51,7 +57,7 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", orac
             return {"status": "INCONCLUSIVE", "reason": "REGRESSION_TEST_MISSING"}
         lifecycle.dispatch(name, {"command_calls": 1})
         check = run_suite(snapshot | added, test_dir, list(added), profile)
-        report["checks"].append(_check_record(name, check))
+        _record_check(report, name, check)
         if check["cleanup"] == "CLEANUP_UNCONFIRMED":
             return {"status": "INCONCLUSIVE", "reason": "CLEANUP_UNCONFIRMED"}
         if check["reason"] != "CHECK_EXECUTED":
@@ -78,7 +84,7 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", orac
     for name, files in (("oracle_before", inputs.baseline), ("oracle_after", inputs.changed)):
         lifecycle.dispatch(name, {"command_calls": 1})
         check = oracle.run(files, profile)
-        report["checks"].append(_check_record(name, check))
+        _record_check(report, name, check)
         if check["cleanup"] == "CLEANUP_UNCONFIRMED":
             return {**verdict, "status": "INCONCLUSIVE", "reason": check["cleanup"]}
         if check["reason"] != "CHECK_EXECUTED":
@@ -141,6 +147,9 @@ def verify(args):
                 inputs = verification_inputs(prepared, args.test_dir)
                 policy = _oracle(args.repo, args.oracle, inputs)
                 report.update(_checks(inputs, args.test_dir, report, lifecycle, args.profile, policy))
+    except KeyboardInterrupt:
+        lifecycle.cancel()
+        report.update(status="CANCELLED", reason="USER_CANCELLED")
     except LocalPatchError as error:
         report.update(status="POLICY_BLOCKED" if error.code in POLICY_REASONS else "INCONCLUSIVE",
                       reason=error.code, path=error.path)
@@ -152,19 +161,21 @@ def verify(args):
         cleanup = "CLEANUP_UNCONFIRMED" if private.exists() else "REMOVED"
         report["cleanup"]["git_workspace"] = cleanup
         if cleanup == "CLEANUP_UNCONFIRMED":
-            report.update(status="INCONCLUSIVE", reason=cleanup, cleanup_path=str(private))
+            report["cleanup_path"] = str(private)
+            if report["status"] != "CANCELLED":
+                report.update(status="INCONCLUSIVE", reason=cleanup)
     if report["status"] == "FAILED":
         lifecycle.finish("FAILED")
     elif report["status"] == "PASSED":
         lifecycle.complete()
-    else:
+    elif lifecycle.state != "CANCELLED":
         budget.stop(report["status"])
     report.update(next_action=NEXT[report["status"]], budget=budget.snapshot(), paid_calls=0,
                   finished_at=datetime.now(timezone.utc).isoformat())
     write_view(destination, report)
     atomic_write_json(destination / "result.json", report)
     print(f"{report['status']} {report['reason']}  {destination / 'result.json'}")
-    return {"PASSED": 0, "FAILED": 1, "POLICY_BLOCKED": 1}.get(report["status"], 2)
+    return {"PASSED": 0, "FAILED": 1, "POLICY_BLOCKED": 1, "CANCELLED": 130}.get(report["status"], 2)
 
 
 def main():

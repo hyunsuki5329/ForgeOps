@@ -100,13 +100,19 @@ def execute_worker(files, profile: str, worker: str, arguments: list[str]) -> di
             output.seek(0)
             record = json.loads(output.read(RESULT_LIMIT))
         result.update(reason="CHECK_EXECUTED", payload=record)
+    except KeyboardInterrupt:
+        result["reason"] = "USER_CANCELLED"
     except subprocess.TimeoutExpired:
         result["reason"] = "CHECK_TIMEOUT"
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
     finally:
         if attempted:
-            result["cleanup"] = _remove(name)
+            try:
+                result["cleanup"] = _remove(name)
+            except KeyboardInterrupt:
+                result["reason"] = "USER_CANCELLED"
+                result["cleanup"] = _remove(name)
             if result["cleanup"] != "REMOVED":
                 result["cleanup_resource"] = name
     return result

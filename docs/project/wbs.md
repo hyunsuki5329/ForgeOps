@@ -131,6 +131,8 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 
 2026-12-06 UTC · [Linux 실행, 소스 `4f0ba19`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47609925410). 두 정상 패치는 기존 테스트가 각각 935개 통과·5개 건너뜀이었고, 새 테스트 4개 중 3개가 실패에서 통과로 바뀌었다. 후보 밖에서 보관한 별도 API 기대값으로 두 정상 패치를 확인했다. 기존 테스트를 완화한 패치는 기존 CI를 통과했지만 ForgeOps가 거부했다. `python -m tools.patch_verification.demo`로 재현한다. VG-024의 무결성과 공개 범위·라이선스가 각각 E2로 통과했다. [검증 영수증](../../artifacts/portfolio/issue-1358-receipt.json)에서 실행 커밋과 체크섬을 확인할 수 있다. WBS-029에는 실제 역할별 실행과 취소 증빙, WBS-030에는 같은 커밋의 보호된 main 검증이 남아 있다.
 
+2026-12-06 UTC · [소스 `95ca37b`의 Linux 통합 검증](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47665609177). Part가 Git 트리를 읽어 변경 파일을 제안하고 Main이 커밋·트리·diff·파일·프로필을 승인했다. Work가 한 번만 사용할 수 있는 승인으로 검사를 수행했고 Main이 검사 ID·결과와 API 응답 해시를 다시 대조했다. `python -m tools.patch_verification.demo`에서 세 판정을 재현했다. 같은 작업의 일반 실패·취소 검사는 `FORGEOPS_LINUX_PATCH_TESTS=1 python -m unittest discover -s tests/patch_verification -p test_linux_entrypoint.py`로 실행한다. 실제 실행 중 Ctrl-C가 종료 코드 130을 냈고 컨테이너와 볼륨이 사라졌다는 사실을 Podman으로 확인했다. WBS-030에서 보호된 main 필수 검증을 집계한다.
+
 기존 fixture 진입점도 `40c0858`에서 `python -m pytest -q tests/patch_verification/test_profiles.py`로 검증했다. 한 줄·두 줄의 정상 구현, 틀린 반환값, 정적 검사에서 지원하지 않는 호출을 구분하고 VG-013 세 등록 명령을 재실행했다.
 
 ## 5. Phase 2~4 상위 마일스톤

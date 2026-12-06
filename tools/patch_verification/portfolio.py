@@ -14,7 +14,7 @@ from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile, ZipInfo
 
 from tools.lifecycle_trace.model import atomic_write_bytes, atomic_write_json, canonical_hash
 from tools.secret_artifact_security.verify import SecretArtifactError, TEST_MARKER, validate_public_projection
-from .comparison import ci_summary
+from .comparison import ci_summary, render_comparison
 from .demo import BASE, CI_EVIDENCE, FIXTURES, PATHS, comparison_succeeded
 from .local_diff import LocalPatchError
 from .oracle import Oracle
@@ -73,14 +73,32 @@ def static_payload():
             **{"patches/" + key + ".patch": (FIXTURES / (key + ".patch")).read_bytes() for key in PATHS}}
 
 
-def package_names():
-    return {"README.md", "LICENSE", "LICENSE.upstream", "index.json", "metrics.json", "provenance.json",
-            *("patches/" + key + ".patch" for key in PATHS), *("traces/" + key + ".json" for key in PATHS)}
+def package_names(version):
+    names = {"README.md", "LICENSE", "LICENSE.upstream", "index.json", "metrics.json", "provenance.json",
+             *("patches/" + key + ".patch" for key in PATHS), *("traces/" + key + ".json" for key in PATHS)}
+    if version == 2:
+        names.add("comparison.html")
+    return names
+
+
+def portfolio_comparison(files):
+    rows = []
+    for name in PATHS:
+        trace = json.loads(files["traces/" + name + ".json"])
+        if trace["patch"] != name or trace["base"] != BASE:
+            raise PortfolioError("CASE_IDENTITY_MISMATCH")
+        counts = [{"check": check["check"], "passed": check["outcomes"].get("PASS", 0),
+                   "count": sum(check["outcomes"].values())} for check in trace["checks"]]
+        rows.append({**trace, "checks": counts})
+    return render_comparison(rows, BASE, public_package=True).encode("utf-8")
 
 
 def validate_files(files):
     static = static_payload()
-    if set(files) != package_names() or any(len(data) > 65536 for data in files.values()):
+    if "provenance.json" not in files or any(len(data) > 65536 for data in files.values()):
+        raise PortfolioError("PACKAGE_CONTENT_INVALID")
+    version = json.loads(files["provenance.json"]).get("package_version", 1)
+    if type(version) is not int or version not in (1, 2) or set(files) != package_names(version):
         raise PortfolioError("PACKAGE_CONTENT_INVALID")
     index = index_files({k: v for k, v in files.items() if k != "index.json"})
     if index != files["index.json"]:
@@ -91,6 +109,8 @@ def validate_files(files):
         raise PortfolioError("LICENSE_OR_FIXTURE_MISMATCH")
     for name, data in files.items():
         scan_text(name, data)
+    if version == 2 and files["comparison.html"] != portfolio_comparison(files):
+        raise PortfolioError("COMPARISON_CONTENT_MISMATCH")
 
 
 def validate_live_ci(observed, identity):
@@ -203,6 +223,7 @@ def build_files(source: Path):
     files = static_payload()
     for trace in traces:
         files["traces/" + trace["patch"] + ".json"] = encoded(trace)
+    files["comparison.html"] = portfolio_comparison(files)
     existing = [t["checks"][0]["outcomes"]["PASS"] for t in traces if t["checks"]]
     files["metrics.json"] = encoded({
         "scheduled_runs": 3, "accepted_patches": sum(t["status"] == "PASSED" for t in traces),
@@ -221,7 +242,7 @@ def build_files(source: Path):
         commit = producers["commit"]
         blob = subprocess.check_output(["git", "-C", ROOT, "show", commit + ":" + path])
         refs[path] = {"commit": commit, "sha256": sha(blob)}
-    files["provenance.json"] = encoded({"package_source": producers["commit"], "producer": producers, "upstream_base": BASE,
+    files["provenance.json"] = encoded({"package_version": 2, "package_source": producers["commit"], "producer": producers, "upstream_base": BASE,
                                         "upstream_issue": comparison["issue"], "image": comparison["verifier_image"],
                                         "profile_id": PROFILE, "commands": list(COMMANDS), "sources": refs,
                                         "licenses": {"ForgeOps": "MIT", "more-itertools": "MIT"},
@@ -248,8 +269,9 @@ def read_package(package):
         raise PortfolioError("PACKAGE_TOO_LARGE")
     with ZipFile(io.BytesIO(blob)) as handle:
         members = handle.infolist()
-        names = package_names()
-        if len(members) != len(names) or any(m.filename not in names or m.file_size > 65536 for m in members):
+        names = {member.filename for member in members}
+        if (len(members) != len(names) or names not in (package_names(1), package_names(2))
+                or any(m.file_size > 65536 for m in members)):
             raise PortfolioError("PACKAGE_CONTENT_INVALID")
         files = {m.filename: handle.read(m) for m in members}
     validate_files(files)

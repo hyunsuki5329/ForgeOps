@@ -5,6 +5,26 @@ import unittest
 
 
 class PortfolioTests(unittest.TestCase):
+    def test_offline_comparison_links_to_the_three_screened_traces_and_rejects_edited_html(self):
+        from tools.patch_verification.portfolio import (encoded, index_files, portfolio_comparison,
+                                                        read_package, validate_files, PortfolioError)
+        source = Path(__file__).resolve().parents[2] / "artifacts/portfolio/issue-1358.zip"
+        _, files = read_package(source)
+        view = portfolio_comparison(files)
+        for case in ("direct", "alternate", "weakened"):
+            self.assertIn(('href="traces/' + case + '.json"').encode(), view)
+        self.assertIn(b"PROTECTED_TEST_CHANGED", view)
+        self.assertNotIn(b"/view.html", view)
+        provenance = json.loads(files["provenance.json"])
+        files["provenance.json"] = encoded({**provenance, "package_version": 2})
+        files["comparison.html"] = view
+        files["index.json"] = index_files({k: v for k, v in files.items() if k != "index.json"})
+        validate_files(files)
+        files["comparison.html"] = view.replace(b"PROTECTED_TEST_CHANGED", b"PASSED")
+        files["index.json"] = index_files({k: v for k, v in files.items() if k != "index.json"})
+        with self.assertRaisesRegex(PortfolioError, "COMPARISON_CONTENT_MISMATCH"):
+            validate_files(files)
+
     def test_live_ci_binds_observed_command_and_exit_to_patch_tree_and_image(self):
         from tools.patch_verification.portfolio import validate_live_ci, PortfolioError
         identity = dict(patch="direct", base="a"*40, tree="b"*40, patch_sha256="c"*64, image="d"*64)

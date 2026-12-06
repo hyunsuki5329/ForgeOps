@@ -12,6 +12,8 @@ python -m tools.check
 
 ### Python 패치 검증
 
+공개 ZIP의 버전 2부터는 압축을 풀고 `comparison.html`을 열면 세 판정과 원본 CI 결과를 오프라인에서 비교할 수 있습니다. 각 패치 이름은 같은 ZIP 안의 검증 기록으로 연결됩니다.
+
 Git과 rootless Podman이 있는 Linux에서 다음 한 줄로 [이슈 1358의 세 패치](fixtures/more-itertools-1358/)를 비교합니다. 첫 실행은 고정 커밋과 검사 이미지를 받고 CI 도구를 준비합니다. 각 패치에서 upstream의 `make coverage`와 ForgeOps를 별도로 실행해 결과와 이유를 출력합니다. 함께 표시하는 [6개 Python 환경의 기존 CI 결과](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950)는 기준 커밋·트리·diff 해시가 일치하는 관측값입니다.
 
 ```sh

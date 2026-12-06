@@ -5,7 +5,7 @@ from html import escape
 VERSIONS = ("3.11", "3.12", "3.13", "3.14", "3.15", "pypy-3.11")
 
 
-def render_comparison(rows, base):
+def render_comparison(rows, base, *, public_package=False):
     body = []
     for row in rows:
         patch = row["patch"]
@@ -16,7 +16,8 @@ def render_comparison(rows, base):
             return " → ".join(results.get(group + suffix, "—") for suffix in ("_before", "_after"))
         values = (row["live_ci"]["status"], row["upstream_ci"]["status"], row["status"], row["reason"],
                   pair("existing"), pair("regression"))
-        body.append(f'<tr><th><a href="{patch}/view.html">{patch}</a></th>' +
+        target = f"traces/{patch}.json" if public_package else f"{patch}/view.html"
+        body.append(f'<tr><th><a href="{target}">{patch}</a></th>' +
                     "".join(f"<td>{escape(value)}</td>" for value in values) + "</tr>")
     return ('<!doctype html><html lang="ko"><meta charset="utf-8"><title>이슈 1358 패치 비교</title>'
             '<style>body{font:16px system-ui;margin:2rem}table{border-collapse:collapse}th,td{padding:.7rem;'

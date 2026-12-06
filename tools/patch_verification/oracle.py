@@ -60,6 +60,22 @@ class Oracle:
     def expected_hashes(self):
         return {key: hashlib.sha256(value.encode()).hexdigest() for key, value in self.expected.items()}
 
+    def confirm_transitions(self, checks):
+        expected = self.expected_hashes()
+        scored = []
+        for check in checks:
+            observed = check.get("response_sha256")
+            if (not isinstance(observed, dict) or observed.keys() != expected.keys()
+                    or any(not isinstance(h, str) or not re.fullmatch("[0-9a-f]{64}", h) for h in observed.values())):
+                raise LocalPatchError("WORK_ORACLE_EVIDENCE_MISMATCH")
+            cases = {key: "PASS" if actual == expected[key] else "FAIL" for key, actual in observed.items()}
+            if cases != check["cases"]:
+                raise LocalPatchError("WORK_ORACLE_EVIDENCE_MISMATCH")
+            scored.append(cases)
+        if len(scored) != 2 or "FAIL" not in scored[0].values() or "FAIL" in scored[1].values():
+            raise LocalPatchError("WORK_ORACLE_EVIDENCE_MISMATCH")
+        return {key: scored[0][key] + "_TO_" + scored[1][key] for key in expected}
+
     def grade(self, observed):
         missing = dict.fromkeys(self.expected, "UNAVAILABLE")
         if not isinstance(observed, dict) or observed.keys() != self.expected.keys():

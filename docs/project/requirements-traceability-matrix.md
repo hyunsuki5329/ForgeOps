@@ -108,6 +108,8 @@ W10 확장 범위는 각 행의 Gap/action에서 [수용 조건 번호](../produ
 
 조건 1의 fixture 호환 검사는 `40c0858`에서 기존 한 줄 구현과 중간 변수를 사용한 구현을 수용하고, 미지원 호출은 `NOT_RUN / UNSUPPORTED_PROBE`로 기록한다. VG-013 등록 명령의 task 9/9(`2026-12-05T19:51:44Z`), regression 9/9(`2026-12-05T19:51:45Z`), anti-tamper 9/9(`2026-12-05T19:51:46Z`)가 E2로 통과했다.
 
+WBS-029 취소 증빙 · 소스 `3f7f3b3`에서 [실제 Linux CLI 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47665114857/job/146131206537)이 컨테이너 실행 중 Ctrl-C, 종료 코드 130, 후속 검사 0회, 마지막 diff 보존, 컨테이너·볼륨 삭제를 확인했다. 역할별 trace를 반영한 소스로 등록 명령을 다시 수행해 VG-014 예산 16/16(`2026-12-06T15:13:08Z`), 진행 정지 10/10(`2026-12-06T15:13:09Z`), VG-015 trace 12/12(`2026-12-06T15:13:10Z`), 외부 쓰기 10/10(`2026-12-06T15:13:11Z`)을 E2로 검증했다.
+
 ## 5. Orphan 검사 결과
 
 Task 7 exact cross-document validator가 `RTM_VALIDATE=PASS`로 통과했다. 확인된 definition count는 PRD 37, ARC 14, THR 12, CTL 20, VG 24, WBS 35, RSK 14이고, 37개 requirement row에서 모든 definition ID가 적어도 한 번 exact 참조된다.

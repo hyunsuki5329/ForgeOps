@@ -2,40 +2,31 @@
 
 from html import escape
 from pathlib import Path
-from uuid import uuid4
 
-from tools.lifecycle_trace.model import atomic_write_bytes, atomic_write_json
+from tools.lifecycle_trace.model import atomic_write_bytes, atomic_write_json, canonical_hash
 from tools.lifecycle_trace.trace import NEXT_ACTIONS, TraceManifest, render_trace_html
 
 
 def write_view(directory: Path, report: dict) -> None:
-    identifier = uuid4().hex.upper()
-    identity = {key: prefix + identifier for key, prefix in (
-        ("task_id", "TASK-"), ("run_id", "RUN-"), ("correlation_id", "CORR-"))}
-    evidence = tuple(f"EVID-CHECK-{i}" for i in range(1, len(report["checks"]) + 1))
+    handoffs = report["handoffs"]
+    evidence = {ref: "EVID-" + canonical_hash(record).upper() for ref, record in handoffs.items()}
     artifacts = ("ART-LAST-DIFF",) if report["last_diff"] else ()
     budget = report["budget"]
     report["decision_ref"] = "EVID-DECISION"
-    trace = TraceManifest(identity, evidence_catalog=(*evidence, "EVID-DECISION"), artifact_catalog=(*artifacts, "ART-RESULT"),
+    trace = TraceManifest(report["identities"], evidence_catalog=(*evidence, *evidence.values()), artifact_catalog=(*artifacts, "ART-RESULT"),
                           budget={"state": budget["state"], "limits": budget["limits"],
                                   "usage": {"time_ms": budget["elapsed_ms"], **budget["usage"]}},
                           observed_at=report["finished_at"].replace("+00:00", "Z"))
-    trace.append("MAIN", "TASK_ACCEPTED", 1, artifact_refs=artifacts,
-                 observed_at=report["started_at"].replace("+00:00", "Z"))
+    for revision, (ref, record) in enumerate(handoffs.items(), 1):
+        trace.append(record["actor"], record["code"], revision, evidence_refs=(ref, evidence[ref]),
+                     artifact_refs=("ART-RESULT",), observed_at=record["observed_at"])
     rows = []
-    for i, (ref, check) in enumerate(zip(evidence, report["checks"], strict=True), 2):
-        check["evidence_ref"] = ref
-        event = "CHECK_FAILED" if check["status"] == "FAILED" else "CHECK_RECORDED"
-        trace.append("WORK", event, i, evidence_refs=(ref,), artifact_refs=artifacts)
+    for check in report["checks"]:
+        ref = check["evidence_ref"]
         fields = [ref, check["check"], check["status"], check["reason"], len(check["cases"]),
                   ", ".join(check["failed_tests"]), check["cleanup"], check.get("cleanup_resource", "")]
         rows.append("<tr>" + "".join(f"<td>{escape(str(value))}</td>" for value in fields) + "</tr>")
-    receipt = {**report["cleanup"], "runtime_checks": [check["cleanup"] for check in report["checks"]]}
-    residue = "CLEANUP_UNCONFIRMED" in (receipt["git_workspace"], *receipt["runtime_checks"])
-    if report["status"] == "CANCELLED":
-        trace.append("MAIN", "RUN_CANCELLED", len(trace.events) + 1, evidence_refs=("EVID-DECISION",))
-    trace.append("SYSTEM", "CLEANUP_FAILED" if residue else "CLEANUP_VERIFIED", len(trace.events) + 1,
-                 evidence_refs=("EVID-DECISION",), artifact_refs=("ART-RESULT",))
+    receipt = handoffs["EVID-CLEANUP"]["facts"]
     reason = {"PASSED": "SUCCESS", "CANCELLED": "USER_CANCELLED"}.get(report["status"], report["status"])
     trace.finalize(reason, NEXT_ACTIONS[reason], receipt)
     manifest = trace.validate()

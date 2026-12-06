@@ -55,6 +55,34 @@ class VerificationInputTests(unittest.TestCase):
         self.assertEqual(("PROTECTED_TEST_CHANGED", "tests/test_existing.py"),
                          (caught.exception.code, caught.exception.path))
 
+    def test_work_requires_the_main_approval_for_this_run_and_exact_tree(self):
+        from dataclasses import replace
+        from tools.patch_verification.roles import PatchRun, propose
+        self.write("pkg.py", "value = 7")
+        diff = self.git("diff")
+        with prepare_patch(self.repo, self.base, diff, ["pkg.py"]) as prepared:
+            run = PatchRun(self.base, ["pkg.py"], "python-unittest", "tests")
+            other = PatchRun(self.base, ["pkg.py"], "python-unittest", "tests")
+            candidate = propose(prepared)
+            with self.assertRaises(LocalPatchError):
+                run.approve(replace(candidate, paths=("unlisted.py",)), prepared, diff)
+            approved = run.approve(candidate, prepared, diff)
+            with self.assertRaises(LocalPatchError):
+                other.begin_work(approved, prepared)
+            with self.assertRaises(LocalPatchError):
+                run.begin_work(approved, replace(prepared, changed_tree=prepared.base_tree))
+            run.begin_work(approved, prepared)
+            with self.assertRaises(LocalPatchError):
+                run.begin_work(approved, prepared)
+
+    def test_main_cannot_accept_a_pass_claim_without_measured_checks(self):
+        from tools.patch_verification.roles import accept_pass
+        report = {"status": "PASSED", "reason": "REGRESSION_DEMONSTRATED", "checks": [],
+                  "cleanup": {"git_workspace": "REMOVED"}}
+        with self.assertRaises(LocalPatchError) as caught:
+            accept_pass(report, None)
+        self.assertEqual("WORK_EVIDENCE_INCOMPLETE", caught.exception.code)
+
     def test_new_test_support_code_cannot_change_baseline_discovery(self):
         self.write("tests/__init__.py", "value = 3")
         with self.assertRaises(LocalPatchError) as caught:
@@ -116,6 +144,22 @@ class VerificationInputTests(unittest.TestCase):
             self.assertIn("PROTECTED_TEST_CHANGED", html)
             self.assertIn('href="last.diff"', html)
             self.assertIn("tests/test_existing.py", html)
+            events = trace["events"]
+            roles = [(e["actor"], e["code"]) for e in events]
+            self.assertEqual([("MAIN", "TASK_ACCEPTED"), ("PART", "CANDIDATE_PROPOSED"),
+                              ("MAIN", "CANDIDATE_APPROVED"), ("WORK", "WORK_STARTED"),
+                              ("WORK", "WORK_RESULT_RECORDED"), ("SYSTEM", "CLEANUP_VERIFIED"),
+                              ("MAIN", "DECISION_RECORDED")], roles)
+            audit = report["handoffs"]
+            for event in events:
+                record = audit[event["evidence_refs"][0]]
+                self.assertEqual(event["observed_at"], record["observed_at"])
+            self.assertEqual(trace["identities"], report["identities"])
+            approval = audit["EVID-APPROVAL"]["facts"]
+            self.assertEqual((self.base, report["patch_sha256"], ["tests/test_existing.py"]),
+                             (approval["base"], approval["patch_sha256"], approval["paths"]))
+            self.assertEqual(approval, audit["EVID-WORK-START"]["facts"])
+            self.assertEqual("POLICY_BLOCKED", audit["EVID-DECISION"]["facts"]["status"])
 
     def test_cancelled_command_keeps_last_diff_and_actual_runtime_cleanup(self):
         from types import SimpleNamespace
@@ -150,6 +194,6 @@ class VerificationInputTests(unittest.TestCase):
                     self.assertEqual("USER_CANCELLED", trace["terminal"]["reason"])
                     self.assertIn("RUN_CANCELLED", [event["code"] for event in trace["events"]])
                     self.assertEqual("CLEANUP_FAILED" if cleanup == "CLEANUP_UNCONFIRMED" else "CLEANUP_VERIFIED",
-                                     trace["events"][-1]["code"])
+                                     trace["events"][-2]["code"])
                     if cleanup == "CLEANUP_UNCONFIRMED":
                         self.assertIn("forgeops-test-residue", (output / "view.html").read_text(encoding="utf-8"))

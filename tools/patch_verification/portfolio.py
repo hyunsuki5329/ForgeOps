@@ -16,6 +16,7 @@ from tools.lifecycle_trace.model import atomic_write_bytes, atomic_write_json, c
 from tools.secret_artifact_security.verify import SecretArtifactError, TEST_MARKER, validate_public_projection
 from .comparison import ci_summary
 from .demo import BASE, CI_EVIDENCE, FIXTURES, PATHS, comparison_succeeded
+from .local_diff import LocalPatchError
 from .oracle import Oracle
 from .verdict import compare_checks
 
@@ -28,7 +29,8 @@ PROVENANCE_FILES = ("contracts/forgeops-lifecycle-trace/1.0/schema.json", "tools
                     "tools/patch_verification/unittest_worker.py", "tools/patch_verification/__main__.py",
                     "tools/patch_verification/live_ci.py", "tools/patch_verification/comparison.py",
                     "tools/patch_verification/portfolio.py", "tools/patch_verification/oracle.py",
-                    "tools/patch_verification/oracle_worker.py", "fixtures/more-itertools-1358/oracle.json")
+                    "tools/patch_verification/oracle_worker.py", "tools/patch_verification/roles.py",
+                    "tools/patch_verification/report.py", "fixtures/more-itertools-1358/oracle.json")
 UPSTREAM_LICENSE = "09f1c8c9e941af3e584d59641ea9b87d83c0cb0fd007eb5ef391a7e2643c1a46"
 UNSAFE = re.compile(r"(?:(?<![\w])[A-Za-z]:[\\/]|/(?:home|Users|tmp|private|var/run)/|"
                     r"\b(?:tenant_id|approval_nonce|approval_token|raw_log)\b|-----BEGIN .*PRIVATE KEY)")
@@ -106,22 +108,36 @@ def _oracle_transitions(record):
     policy = Oracle((FIXTURES / "oracle.json").read_bytes())
     if record.get("oracle_policy_sha256") != policy.digest:
         raise PortfolioError("ORACLE_POLICY_MISMATCH")
-    expected = policy.expected_hashes()
-    scored = []
-    for check in record["checks"][-2:]:
-        observed = check.get("response_sha256", {})
-        if set(observed) != set(expected) or any(not re.fullmatch("[0-9a-f]{64}", h) for h in observed.values()):
-            raise PortfolioError("ORACLE_EVIDENCE_INVALID")
-        cases = {key: "PASS" if h == expected[key] else "FAIL" for key, h in observed.items()}
-        if cases != check["cases"]:
-            raise PortfolioError("ORACLE_EVIDENCE_INVALID")
-        scored.append(cases)
-    before, after = scored
-    transitions = {key: before[key] + "_TO_" + after[key] for key in expected}
-    if ("FAIL" not in before.values() or "FAIL" in after.values()
-            or transitions != record.get("oracle_transitions")):
+    try:
+        transitions = policy.confirm_transitions(record["checks"][-2:])
+    except LocalPatchError as error:
+        raise PortfolioError("ORACLE_EVIDENCE_INVALID") from error
+    if transitions != record.get("oracle_transitions"):
         raise PortfolioError("ORACLE_EVIDENCE_INVALID")
     return transitions
+
+
+def _role_evidence(record, trace):
+    handoffs = record["handoffs"]
+    if record["identities"] != trace["identities"]:
+        raise PortfolioError("ROLE_IDENTITY_MISMATCH")
+    refs = ["EVID-TASK", "EVID-PROPOSAL", "EVID-APPROVAL", "EVID-WORK-START",
+            *(c["evidence_ref"] for c in record["checks"]), "EVID-WORK-RESULT", "EVID-CLEANUP", "EVID-DECISION"]
+    if len(handoffs) != len(refs) or len(trace["events"]) != len(refs):
+        raise PortfolioError("ROLE_EVIDENCE_INCOMPLETE")
+    for ref, event in zip(refs, trace["events"], strict=True):
+        source = handoffs[ref]
+        if (event["evidence_refs"] != [ref, "EVID-" + canonical_hash(source).upper()]
+                or any(event[key] != source[key] for key in ("actor", "code", "observed_at"))):
+            raise PortfolioError("ROLE_EVIDENCE_MISMATCH")
+    approval = handoffs["EVID-APPROVAL"]["facts"]
+    if (approval != handoffs["EVID-WORK-START"]["facts"] or approval["base"] != record["base"]
+            or approval["changed_tree"] != record["changed_tree"] or approval["patch_sha256"] != record["patch_sha256"]
+            or approval["paths"] != record["changed_paths"]
+            or handoffs["EVID-WORK-RESULT"]["facts"]["checks_sha256"] != canonical_hash(record["checks"])
+            or handoffs["EVID-DECISION"]["facts"]["status"] != record["status"]):
+        raise PortfolioError("ROLE_EVIDENCE_MISMATCH")
+    return [{"actor": event["actor"], "action": event["code"]} for event in trace["events"]]
 
 
 def _project_case(directory, variant, row, ci_rows, ci_image):
@@ -168,7 +184,8 @@ def _project_case(directory, variant, row, ci_rows, ci_image):
         raise PortfolioError("CLEANUP_EVIDENCE_INVALID")
     return {"patch": variant, "patch_sha256": sha(patch), "base": BASE, "tree": record["changed_tree"],
             "status": record["status"], "reason": record["reason"], "manifest_hash": manifest_hash,
-            "checks": evidence, "transitions": dict(Counter(transitions.values())),
+            "checks": evidence, "role_events": _role_evidence(record, trace),
+            "transitions": dict(Counter(transitions.values())),
             "oracle_transitions": api_transitions,
             "cleanup": trace["cleanup"], "elapsed_ms": record["budget"]["elapsed_ms"],
             "upstream_ci": ci, "live_ci": live, "profile": record["profile"],

@@ -17,6 +17,7 @@ from .local_diff import LocalPatchError, _git, prepare_patch
 from .model import sha256_bytes
 from .oracle import MAX_POLICY_BYTES, Oracle
 from .report import write_view
+from .roles import PatchRun, observe, propose
 from .verdict import compare_checks
 from .workspace import verification_inputs
 
@@ -42,7 +43,13 @@ def _check_record(name, check):
 
 
 def _record_check(report, name, check):
-    report["checks"].append(_check_record(name, check))
+    record = _check_record(name, check)
+    report["checks"].append(record)
+    if "handoffs" in report:
+        ref = f"EVID-CHECK-{len(report['checks'])}"
+        record["evidence_ref"] = ref
+        observe(report["handoffs"], ref, "WORK", "CHECK_FAILED" if record["status"] == "FAILED" else "CHECK_RECORDED",
+                {"check": name, "status": record["status"], "reason": record["reason"], "cleanup": record["cleanup"]})
     if check["reason"] == "USER_CANCELLED":
         raise KeyboardInterrupt
 
@@ -128,10 +135,13 @@ def verify(args):
     budget = BudgetController(limits, clock_ms=lambda: time.monotonic_ns() // 1_000_000)
     lifecycle = LifecycleRun(budget)
     destination = _output_directory(args.repo, args.output)
+    roles = PatchRun(args.base, args.allow, args.profile, args.test_dir)
     report = {"profile": args.profile, "mode": "verify-only", "image": IMAGE,
               "base": args.base, "checks": [], "cleanup": {"git_workspace": "NOT_CREATED"},
+              "identities": roles.identities, "handoffs": roles.handoffs,
               "started_at": datetime.now(timezone.utc).isoformat(), "last_diff": None}
     private = None
+    policy = None
     try:
         with args.patch.open("rb") as handle:
             diff = handle.read(8 * 1024**2 + 1)
@@ -144,9 +154,11 @@ def verify(args):
             with prepare_patch(args.repo, args.base, diff, args.allow, parent=private) as prepared:
                 report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,
                               changed_paths=list(prepared.paths))
-                inputs = verification_inputs(prepared, args.test_dir)
+                approval = roles.approve(propose(prepared), prepared, diff)
+                roles.begin_work(approval, prepared)
+                inputs = verification_inputs(prepared, approval.test_dir)
                 policy = _oracle(args.repo, args.oracle, inputs)
-                report.update(_checks(inputs, args.test_dir, report, lifecycle, args.profile, policy))
+                report.update(_checks(inputs, approval.test_dir, report, lifecycle, approval.profile, policy))
     except KeyboardInterrupt:
         lifecycle.cancel()
         report.update(status="CANCELLED", reason="USER_CANCELLED")
@@ -157,6 +169,9 @@ def verify(args):
         report.update(status="INCONCLUSIVE", reason=error.code)
     except OSError:
         report.update(status="INCONCLUSIVE", reason="LOCAL_IO_UNAVAILABLE")
+    roles.finish_work(report)
+    if report["status"] == "CANCELLED":
+        observe(roles.handoffs, "EVID-CANCEL", "MAIN", "RUN_CANCELLED", {"reason": report["reason"]})
     if private is not None:
         cleanup = "CLEANUP_UNCONFIRMED" if private.exists() else "REMOVED"
         report["cleanup"]["git_workspace"] = cleanup
@@ -164,6 +179,10 @@ def verify(args):
             report["cleanup_path"] = str(private)
             if report["status"] != "CANCELLED":
                 report.update(status="INCONCLUSIVE", reason=cleanup)
+    receipt = {**report["cleanup"], "runtime_checks": [c["cleanup"] for c in report["checks"]]}
+    residue = "CLEANUP_UNCONFIRMED" in [receipt["git_workspace"], *receipt["runtime_checks"]]
+    observe(roles.handoffs, "EVID-CLEANUP", "SYSTEM", "CLEANUP_FAILED" if residue else "CLEANUP_VERIFIED", receipt)
+    roles.decide(report, policy)
     if report["status"] == "FAILED":
         lifecycle.finish("FAILED")
     elif report["status"] == "PASSED":

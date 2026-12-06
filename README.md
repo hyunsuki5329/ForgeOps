@@ -27,6 +27,8 @@ python -m tools.patch_verification verify --repo ../project --base COMMIT_SHA --
 python -m tools.patch_verification show ../run-1
 ```
 
+각 실행에서 Part가 읽기 전용으로 두 Git 트리의 변경 파일을 확인합니다. Main이 기준 커밋·변경 트리·diff·파일 범위·검사 프로필을 승인한 뒤 Work가 실행합니다. Main은 통과 후보의 기존 테스트, 회귀 테스트와 API 응답 해시를 독립적으로 대조합니다. `result.json`의 `handoffs`와 `trace.json`의 같은 증빙 ID에서 승인 내용과 실제 판정을 확인할 수 있습니다.
+
 현재 프로필은 표준 라이브러리 `unittest`를 사용합니다. 결과 디렉터리의 `view.html`을 열면 실패한 검사, 정리 결과, 다음 행동과 입력 diff를 볼 수 있습니다. 테스트별 전후 결과는 `result.json`, 이벤트는 `trace.json`, 원본 패치는 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다. 실행 중 Ctrl-C를 누르면 이후 검사를 중단하고 종료 코드 130과 `USER_CANCELLED`를 기록합니다. 이때도 같은 경로에서 마지막 diff, 진행 중이던 검사와 정리 결과를 확인할 수 있습니다.
 
 ## ForgeOps란?

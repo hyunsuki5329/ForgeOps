@@ -18,6 +18,7 @@ class VerificationInputs:
     baseline: dict[str, SourceFile]
     changed: dict[str, SourceFile]
     regressions: dict[str, SourceFile]
+    oracle_policy: bytes | None = None
 
 
 def _tree_entries(patch: PreparedPatch, tree: str) -> dict[str, tuple[str, bool]]:
@@ -101,6 +102,9 @@ def verification_inputs(patch: PreparedPatch, test_dir: str) -> VerificationInpu
                 "setup.cfg", "setup.py", "tox.ini", "verification-profile.json", "forgeops-oracle.json"}):
             raise LocalPatchError("VERIFICATION_PROFILE_CHANGED", path)
     blobs = _read_blobs(patch, {oid for oid, _ in set(before.values()) | set(after.values())})
+    baseline = _files(before, blobs)
+    policy = baseline.pop("forgeops-oracle.json", None)
     changed = _files(after, blobs)
+    changed.pop("forgeops-oracle.json", None)
     new_tests = {name: changed.pop(name) for name in sorted(regressions)}
-    return VerificationInputs(baseline=_files(before, blobs), changed=changed, regressions=new_tests)
+    return VerificationInputs(baseline, changed, new_tests, policy.content if policy is not None else None)

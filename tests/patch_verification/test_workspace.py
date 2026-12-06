@@ -74,6 +74,18 @@ class VerificationInputTests(unittest.TestCase):
             with self.subTest(mode=mode), tarfile.open(fileobj=BytesIO(_archive(snapshot))) as archive:
                 self.assertEqual(mode, archive.getmember("pkg.py").mode)
 
+    def test_baseline_oracle_is_kept_out_of_both_candidate_execution_volumes(self):
+        self.write("forgeops-oracle.json", '{"expected":"held by the operator"}')
+        self.git("add", "forgeops-oracle.json")
+        self.git("-c", "user.name=ForgeOps", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "approved expectations")
+        self.base = self.git("rev-parse", "HEAD").decode().strip()
+        self.write("pkg.py", "value = 9")
+        inputs = self.inputs("pkg.py")
+        self.assertNotIn("forgeops-oracle.json", inputs.baseline)
+        self.assertNotIn("forgeops-oracle.json", inputs.changed)
+        self.assertEqual(b'{"expected":"held by the operator"}\n', inputs.oracle_policy)
+
     def test_cli_keeps_rejected_diff_and_reason_in_a_reopenable_run(self):
         self.write("tests/test_existing.py", "assert True")
         diff = self.git("diff", "--binary")

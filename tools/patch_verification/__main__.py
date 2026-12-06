@@ -97,8 +97,7 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", orac
 
 def _oracle(repo, path, inputs):
     if path is None:
-        base_policy = inputs.baseline.get("forgeops-oracle.json")
-        return Oracle(base_policy.content) if base_policy is not None else None
+        return Oracle(inputs.oracle_policy) if inputs.oracle_policy is not None else None
     if path.resolve().is_relative_to(repo.resolve()):
         raise LocalPatchError("ORACLE_MUST_BE_OUTSIDE_WORKTREE")
     with path.open("rb") as handle:

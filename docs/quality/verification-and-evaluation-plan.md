@@ -232,6 +232,8 @@ baseline unhealthy 또는 선택된 성공 사례를 제외해 부등식을 만�
 
 ### W10 수용 검사
 
+최종 판정에서는 보호된 main의 같은 커밋에서 두 워크플로를 실행한다. `gh workflow run quick-check.yml --ref main`으로 실제 패치 데모·취소·VG-024 결과를 수집하고, `gh workflow run vg-008-e3.yml --ref main`으로 서명된 안전성 검증을 실행한다. 두 실행의 `headSha`가 일치하는지 확인한 뒤 결과를 합산한다.
+
 [PRD 수용 조건](../product/prd.md#w10-acceptance)과 같은 번호를 사용한다. [W10 실행 기록](../project/wbs.md#w10-progress)에는 `c21c69f`에서의 실제 패치 세 종류 판정 및 기준·변경 트리의 기존/새 테스트 결과와, `09b7583`에서의 upstream CI 18개 실행 결과가 있다. WBS-030에서 필수 gate의 최신 증빙을 모으고, WBS-031의 [공개 패키지](../../artifacts/portfolio/issue-1358.zip)는 [Linux 실행, 소스 `4f0ba19`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47609925410)에서 생성했다. WBS-032에서 누적 필수 검증을 대조해 Phase Exit를 판정한다.
 
 | 번호 | 검증 대상과 방법 | 기대 결과 및 남길 증빙 |

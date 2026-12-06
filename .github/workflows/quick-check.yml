@@ -1,6 +1,8 @@
 name: ForgeOps local and PR checks
 
-on: pull_request
+on:
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,7 +28,7 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
         with:
           persist-credentials: false
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Prepare read-only verification image
         run: |
           podman info --format '{{.Host.Security.Rootless}}' | grep -Fx true

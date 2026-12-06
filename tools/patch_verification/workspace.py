@@ -98,7 +98,7 @@ def verification_inputs(patch: PreparedPatch, test_dir: str) -> VerificationInpu
             regressions.add(path)
         elif (path.startswith(".github/workflows/") or PurePosixPath(path).name in {
                 ".coveragerc", "conftest.py", "Makefile", "pyproject.toml", "pytest.ini",
-                "setup.cfg", "setup.py", "tox.ini", "verification-profile.json"}):
+                "setup.cfg", "setup.py", "tox.ini", "verification-profile.json", "forgeops-oracle.json"}):
             raise LocalPatchError("VERIFICATION_PROFILE_CHANGED", path)
     blobs = _read_blobs(patch, {oid for oid, _ in set(before.values()) | set(after.values())})
     changed = _files(after, blobs)

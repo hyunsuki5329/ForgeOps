@@ -18,10 +18,12 @@ Git과 rootless Podman이 있는 Linux에서 다음 한 줄로 [이슈 1358의 �
 python -m tools.patch_verification.demo
 ```
 
-자신의 저장소에서는 정확한 기준 커밋과 변경을 허용할 파일을 지정합니다. 아래 예시의 경로와 커밋을 실제 값으로 바꾸세요. `--output`은 원본 저장소 밖에 새로 만들 실행 디렉터리입니다.
+자신의 저장소에서는 정확한 기준 커밋과 변경을 허용할 파일을 지정합니다. 기대 결과는 기준 커밋의 `forgeops-oracle.json`에 두거나 `--oracle`로 작업 트리 밖의 파일을 지정합니다. ForgeOps는 기준·변경 버전에 같은 Python API 입력을 보내고 반환값이나 예외를 호스트에서 대조합니다. 독립적인 기대값 없이 단위 테스트만 통과하면 `INCONCLUSIVE / TRUSTED_EXPECTATIONS_REQUIRED`를 반환합니다. [데모의 입력과 기대값 예시](fixtures/more-itertools-1358/oracle.json)
+
+아래 경로와 커밋은 실제 값으로 바꾸세요. `--output`은 원본 저장소 밖에 새로 만들 실행 디렉터리입니다.
 
 ```sh
-python -m tools.patch_verification verify --repo ../project --base <full-commit-sha> --patch ../fix.diff --allow pkg.py --allow tests/test_issue.py --output ../run-1
+python -m tools.patch_verification verify --repo ../project --base COMMIT_SHA --patch ../fix.diff --allow pkg.py --allow tests/test_issue.py --oracle ../expected.json --output ../run-1
 python -m tools.patch_verification show ../run-1
 ```
 

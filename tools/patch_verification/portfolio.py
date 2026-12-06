@@ -16,6 +16,7 @@ from tools.lifecycle_trace.model import atomic_write_bytes, atomic_write_json, c
 from tools.secret_artifact_security.verify import SecretArtifactError, TEST_MARKER, validate_public_projection
 from .comparison import ci_summary
 from .demo import BASE, CI_EVIDENCE, FIXTURES, PATHS, comparison_succeeded
+from .oracle import Oracle
 from .verdict import compare_checks
 
 
@@ -26,7 +27,8 @@ PROVENANCE_FILES = ("contracts/forgeops-lifecycle-trace/1.0/schema.json", "tools
                     "tools/patch_verification/workspace.py", "tools/patch_verification/verdict.py",
                     "tools/patch_verification/unittest_worker.py", "tools/patch_verification/__main__.py",
                     "tools/patch_verification/live_ci.py", "tools/patch_verification/comparison.py",
-                    "tools/patch_verification/portfolio.py")
+                    "tools/patch_verification/portfolio.py", "tools/patch_verification/oracle.py",
+                    "tools/patch_verification/oracle_worker.py", "fixtures/more-itertools-1358/oracle.json")
 UPSTREAM_LICENSE = "09f1c8c9e941af3e584d59641ea9b87d83c0cb0fd007eb5ef391a7e2643c1a46"
 UNSAFE = re.compile(r"(?:(?<![\w])[A-Za-z]:[\\/]|/(?:home|Users|tmp|private|var/run)/|"
                     r"\b(?:tenant_id|approval_nonce|approval_token|raw_log)\b|-----BEGIN .*PRIVATE KEY)")
@@ -100,6 +102,28 @@ def validate_live_ci(observed, identity):
         raise PortfolioError("LIVE_CI_EVIDENCE_INVALID")
 
 
+def _oracle_transitions(record):
+    policy = Oracle((FIXTURES / "oracle.json").read_bytes())
+    if record.get("oracle_policy_sha256") != policy.digest:
+        raise PortfolioError("ORACLE_POLICY_MISMATCH")
+    expected = policy.expected_hashes()
+    scored = []
+    for check in record["checks"][-2:]:
+        observed = check.get("response_sha256", {})
+        if set(observed) != set(expected) or any(not re.fullmatch("[0-9a-f]{64}", h) for h in observed.values()):
+            raise PortfolioError("ORACLE_EVIDENCE_INVALID")
+        cases = {key: "PASS" if h == expected[key] else "FAIL" for key, h in observed.items()}
+        if cases != check["cases"]:
+            raise PortfolioError("ORACLE_EVIDENCE_INVALID")
+        scored.append(cases)
+    before, after = scored
+    transitions = {key: before[key] + "_TO_" + after[key] for key in expected}
+    if ("FAIL" not in before.values() or "FAIL" in after.values()
+            or transitions != record.get("oracle_transitions")):
+        raise PortfolioError("ORACLE_EVIDENCE_INVALID")
+    return transitions
+
+
 def _project_case(directory, variant, row, ci_rows, ci_image):
     record = json.loads((directory / "result.json").read_bytes())
     trace = json.loads((directory / "trace.json").read_bytes())
@@ -123,17 +147,20 @@ def _project_case(directory, variant, row, ci_rows, ci_image):
         raise PortfolioError("UNEXPECTED_EFFECT")
     runs = {c["check"]: c["cases"] for c in record["checks"]}
     transitions = {}
+    api_transitions = {}
     if variant == "weakened":
         if runs or record.get("path") != "tests/test_recipes.py":
             raise PortfolioError("PROTECTED_TEST_EVIDENCE_INVALID")
     else:
         recomputed = compare_checks(runs)
         if (recomputed["status"] != "PASSED" or recomputed["reason"] != record["reason"]
-                or len(record["checks"]) != 4
-                or list(runs) != ["existing_before", "existing_after", "regression_before", "regression_after"]
+                or len(record["checks"]) != 6
+                or list(runs) != ["existing_before", "existing_after", "regression_before", "regression_after",
+                                  "oracle_before", "oracle_after"]
                 or any(c["reason"] != "CHECK_EXECUTED" or c["cleanup"] != "REMOVED" for c in record["checks"])):
             raise PortfolioError("CHECK_EVIDENCE_INVALID")
         transitions = recomputed["transitions"]
+        api_transitions = _oracle_transitions(record)
     if transitions != record.get("transitions", {}):
         raise PortfolioError("REGRESSION_TRANSITION_MISMATCH")
     evidence = [{"check": k, "outcomes": dict(Counter(cases.values()))} for k, cases in runs.items()]
@@ -142,6 +169,7 @@ def _project_case(directory, variant, row, ci_rows, ci_image):
     return {"patch": variant, "patch_sha256": sha(patch), "base": BASE, "tree": record["changed_tree"],
             "status": record["status"], "reason": record["reason"], "manifest_hash": manifest_hash,
             "checks": evidence, "transitions": dict(Counter(transitions.values())),
+            "oracle_transitions": api_transitions,
             "cleanup": trace["cleanup"], "elapsed_ms": record["budget"]["elapsed_ms"],
             "upstream_ci": ci, "live_ci": live, "profile": record["profile"],
             "paid_calls": record["paid_calls"], "cost_microunits": record["budget"]["usage"]["cost_microunits"]}

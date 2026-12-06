@@ -70,7 +70,7 @@ def main():
             command = [sys.executable, "-B", "-m", "tools.patch_verification", "verify",
                        "--repo", repo, "--base", BASE, "--patch", FIXTURES / (variant + ".patch"),
                        "--output", directory, "--max-repairs", "0", "--max-cost-microunits", "0",
-                       "--profile", "python-unittest-threads"]
+                       "--profile", "python-unittest-threads", "--oracle", FIXTURES / "oracle.json"]
             for path in allowed:
                 command.extend(["--allow", path])
             proc = subprocess.run(command)

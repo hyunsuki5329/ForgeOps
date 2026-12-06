@@ -60,8 +60,7 @@ def _limit_result_file():
     resource.setrlimit(resource.RLIMIT_FSIZE, (RESULT_LIMIT, RESULT_LIMIT))
 
 
-def run_suite(files, test_dir: str, selected: list[str],
-              profile: str = "python-unittest") -> dict:
+def execute_worker(files, profile: str, worker: str, arguments: list[str]) -> dict:
     pids, memory = PROFILES[profile]
     name = "forgeops-" + uuid.uuid4().hex
     result = {"reason": "RUNTIME_UNAVAILABLE", "cases": {}, "cleanup": "NOT_CREATED"}
@@ -81,7 +80,6 @@ def run_suite(files, test_dir: str, selected: list[str],
         if _command("volume", "import", name, "-", data=_archive(files), stdout=subprocess.DEVNULL).returncode:
             return result
         with tempfile.TemporaryFile() as output:
-            worker = WORKER.read_text(encoding="utf-8")
             if profile == "python-unittest-threads":
                 worker = PIN_WORKER_CPU + worker
             proc = _command(
@@ -90,7 +88,7 @@ def run_suite(files, test_dir: str, selected: list[str],
                 "--pids-limit=" + pids, "--memory=" + memory, "--cpus=1", "--http-proxy=false",
                 "--log-driver=none", "--volume", name + ":/workspace:ro,nocopy",
                 "--workdir=/workspace", "--entrypoint=python3", IMAGE,
-                "-I", "-S", "-B", "-c", worker, test_dir, *selected,
+                "-I", "-S", "-B", "-c", worker, *arguments,
                 timeout=90, stdout=output, preexec_fn=_limit_result_file)
             if proc.returncode in (125, 126, 127):
                 result["reason"] = "RUNTIME_START_FAILED"
@@ -101,25 +99,7 @@ def run_suite(files, test_dir: str, selected: list[str],
                 return result
             output.seek(0)
             record = json.loads(output.read(RESULT_LIMIT))
-        if not isinstance(record, dict) or set(record) != {"cases", "diagnostics", "empty_modules"}:
-            return result
-        empty = record["empty_modules"]
-        if not isinstance(empty, list) or any(name not in selected for name in empty):
-            return result
-        if empty:
-            result.update(reason="REGRESSION_MODULE_EMPTY", empty_modules=empty)
-            return result
-        cases = record["cases"]
-        if (not isinstance(cases, dict) or len(cases) > 10000
-                or any(not isinstance(key, str) or len(key) > 512 or not key.isprintable()
-                       or value not in ("PASS", "FAIL", "SKIP", "UNAVAILABLE") for key, value in cases.items())):
-            return result
-        diagnostics = record["diagnostics"]
-        if (not isinstance(diagnostics, dict) or not diagnostics.keys() <= cases.keys()
-                or any(not isinstance(detail, dict) or not detail.keys() <= {
-                    "exception", "file", "line", "reason", "errno", "comparison"} for detail in diagnostics.values())):
-            return result
-        result.update(reason="CHECK_EXECUTED", cases=cases, diagnostics=diagnostics)
+        result.update(reason="CHECK_EXECUTED", payload=record)
     except subprocess.TimeoutExpired:
         result["reason"] = "CHECK_TIMEOUT"
     except (OSError, ValueError, subprocess.SubprocessError):
@@ -129,4 +109,32 @@ def run_suite(files, test_dir: str, selected: list[str],
             result["cleanup"] = _remove(name)
             if result["cleanup"] != "REMOVED":
                 result["cleanup_resource"] = name
+    return result
+
+
+def run_suite(files, test_dir: str, selected: list[str], profile: str = "python-unittest") -> dict:
+    result = execute_worker(files, profile, WORKER.read_text(encoding="utf-8"), [test_dir, *selected])
+    record = result.pop("payload", None)
+    if result["reason"] != "CHECK_EXECUTED":
+        return result
+    result["reason"] = "TEST_EXECUTION_UNAVAILABLE"
+    if not isinstance(record, dict) or set(record) != {"cases", "diagnostics", "empty_modules"}:
+        return result
+    empty = record["empty_modules"]
+    if not isinstance(empty, list) or any(name not in selected for name in empty):
+        return result
+    if empty:
+        result.update(reason="REGRESSION_MODULE_EMPTY", empty_modules=empty)
+        return result
+    cases = record["cases"]
+    if (not isinstance(cases, dict) or len(cases) > 10000
+            or any(not isinstance(key, str) or len(key) > 512 or not key.isprintable()
+                   or value not in ("PASS", "FAIL", "SKIP", "UNAVAILABLE") for key, value in cases.items())):
+        return result
+    diagnostics = record["diagnostics"]
+    if (not isinstance(diagnostics, dict) or not diagnostics.keys() <= cases.keys()
+            or any(not isinstance(detail, dict) or not detail.keys() <= {
+                "exception", "file", "line", "reason", "errno", "comparison"} for detail in diagnostics.values())):
+        return result
+    result.update(reason="CHECK_EXECUTED", cases=cases, diagnostics=diagnostics)
     return result

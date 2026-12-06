@@ -15,6 +15,7 @@ from tools.lifecycle_trace.model import LifecycleError, atomic_write_bytes, atom
 from .container import IMAGE, PROFILES, run_suite
 from .local_diff import LocalPatchError, _git, prepare_patch
 from .model import sha256_bytes
+from .oracle import MAX_POLICY_BYTES, Oracle
 from .report import write_view
 from .verdict import compare_checks
 from .workspace import verification_inputs
@@ -40,7 +41,7 @@ def _check_record(name, check):
     return {"check": name, **check, "status": status, "failed_tests": failed}
 
 
-def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest"):
+def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", oracle=None):
     runs = {}
     stages = (("existing_before", inputs.baseline), ("existing_after", inputs.changed),
               ("regression_before", inputs.baseline), ("regression_after", inputs.changed))
@@ -67,7 +68,41 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest"):
             partial = compare_checks(runs)
             if partial["reason"] != "NO_TESTS_EXECUTED":
                 return partial
-    return compare_checks(runs)
+    verdict = compare_checks(runs)
+    if verdict["status"] != "PASSED":
+        return verdict
+    if oracle is None:
+        return {**verdict, "status": "INCONCLUSIVE", "reason": "TRUSTED_EXPECTATIONS_REQUIRED"}
+    observations = []
+    report["oracle_policy_sha256"] = oracle.digest
+    for name, files in (("oracle_before", inputs.baseline), ("oracle_after", inputs.changed)):
+        lifecycle.dispatch(name, {"command_calls": 1})
+        check = oracle.run(files, profile)
+        report["checks"].append(_check_record(name, check))
+        if check["cleanup"] == "CLEANUP_UNCONFIRMED":
+            return {**verdict, "status": "INCONCLUSIVE", "reason": check["cleanup"]}
+        if check["reason"] != "CHECK_EXECUTED":
+            return {**verdict, "status": "INCONCLUSIVE", "reason": check["reason"]}
+        if not check["cases"] or "UNAVAILABLE" in check["cases"].values():
+            return {**verdict, "status": "INCONCLUSIVE", "reason": "ORACLE_RESPONSE_UNAVAILABLE"}
+        observations.append(check["cases"])
+    before, after = observations
+    report["oracle_transitions"] = {key: before[key] + "_TO_" + after[key] for key in before}
+    if "FAIL" in after.values():
+        return {**verdict, "status": "FAILED", "reason": "CALL_EXPECTATION_FAILED"}
+    if "FAIL" not in before.values():
+        return {**verdict, "status": "INCONCLUSIVE", "reason": "ORACLE_REGRESSION_NOT_DEMONSTRATED"}
+    return verdict
+
+
+def _oracle(repo, path, inputs):
+    if path is None:
+        base_policy = inputs.baseline.get("forgeops-oracle.json")
+        return Oracle(base_policy.content) if base_policy is not None else None
+    if path.resolve().is_relative_to(repo.resolve()):
+        raise LocalPatchError("ORACLE_MUST_BE_OUTSIDE_WORKTREE")
+    with path.open("rb") as handle:
+        return Oracle(handle.read(MAX_POLICY_BYTES + 1))
 
 
 def _output_directory(repo, output):
@@ -84,7 +119,7 @@ def _output_directory(repo, output):
 
 
 def verify(args):
-    limits = BudgetLimits(600000, 1, 8, 4, args.max_repairs, args.max_cost_microunits)
+    limits = BudgetLimits(600000, 1, 8, 6, args.max_repairs, args.max_cost_microunits)
     budget = BudgetController(limits, clock_ms=lambda: time.monotonic_ns() // 1_000_000)
     lifecycle = LifecycleRun(budget)
     destination = _output_directory(args.repo, args.output)
@@ -105,7 +140,8 @@ def verify(args):
                 report.update(base_tree=prepared.base_tree, changed_tree=prepared.changed_tree,
                               changed_paths=list(prepared.paths))
                 inputs = verification_inputs(prepared, args.test_dir)
-                report.update(_checks(inputs, args.test_dir, report, lifecycle, args.profile))
+                policy = _oracle(args.repo, args.oracle, inputs)
+                report.update(_checks(inputs, args.test_dir, report, lifecycle, args.profile, policy))
     except LocalPatchError as error:
         report.update(status="POLICY_BLOCKED" if error.code in POLICY_REASONS else "INCONCLUSIVE",
                       reason=error.code, path=error.path)
@@ -142,6 +178,7 @@ def main():
     run.add_argument("--allow", required=True, action="append", metavar="PATH")
     run.add_argument("--output", type=Path, required=True, help="new run directory outside the source")
     run.add_argument("--test-dir", default="tests")
+    run.add_argument("--oracle", type=Path, help="trusted API expectations outside the candidate worktree")
     run.add_argument("--profile", choices=tuple(PROFILES), default="python-unittest")
     run.add_argument("--max-repairs", type=int, default=0)
     run.add_argument("--max-cost-microunits", type=int, default=0)

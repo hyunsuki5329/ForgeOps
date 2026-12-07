@@ -2,7 +2,7 @@
 
 **문서 상태:** 초안
 
-**최종 검토일:** 2026-08-01
+**최종 검토일:** 2026-12-04
 
 **대상 독자:** 1인 개발자, 포트폴리오 검토자
 
@@ -14,13 +14,13 @@
 
 이 문서는 ForgeOps의 Phase 0 Executable Contracts와 Phase 1 Local Vertical Slice를 1인 개발자가 상대 일정 10주 안에서 실행·검토할 수 있도록 작업 패키지, 의존성, 용량, 완료 정의와 검증 연결로 분해한다. 제품이 무엇을 왜 제공하는지는 PRD가 소유하고, 이 WBS는 구현 순서와 산출물 및 완료 조건을 소유한다. 요구사항, Protocol 2.0 불변식, 보안 통제와 품질 게이트의 의미를 재정의하지 않는다.
 
-현재 기준선은 Harness Foundation과 W1~W4의 WBS-001~WBS-012 완료이며 W5의 WBS-013~WBS-015와 W6의 WBS-016~WBS-019도 완료됐다. WBS-008은 VG-004와 VG-023의 E2 evidence, WBS-009는 VG-001 E2 evidence, WBS-011은 VG-009 E3 evidence로 `WBS_DONE`이다. WBS-010은 GitHub Actions의 격리된 Linux runner에서 실행된 2-job attested 경로가 digest-pinned image, Cosign v3.0.6 signature/provenance, rootless/read-only containment, exact NETWORK authority, egress, quota와 teardown을 검증해 VG-008 세 command가 모두 E3 `PASSED`이므로 `WBS_DONE`이다. 이어서 fresh `phase0-exit-gate`가 18/18 `PASSED`, blockers 0, `READY`를 기록해 WBS-012도 `WBS_DONE`이다. W5에서는 VG-010 두 명령 24/24와 VG-011 두 명령 20/20 사례가 fresh E2 `PASSED`했다. W6에서는 `main-part-work-main` 30/30 사례가 fresh VG-012 E2 `PASSED`했고 연결 VG-002/003/005/006/010/011/023도 재통과했다. WBS-014의 snapshot-bound baseline은 VG-010으로 끝나며, changed-task regression VG-013은 W7 범위에 남는다. 이 상태는 Phase 1 Exit, 배포 또는 release 완료를 뜻하지 않는다. 아래 Status는 실제 작업 상태이며 Expected evidence type은 계획된 관찰 형식을 뜻한다. 실제 fresh evidence reference와 관찰 revision 또는 시각은 RTM이 소유한다.
+W1~W9 완료 근거와 미충족 항목은 [단계별 현재 상태표](../quality/verification-and-evaluation-plan.md#phase-status)와 [요구사항 추적표](requirements-traceability-matrix.md)에 있다. 아래 작업표는 잔여 산출물의 선행 작업, 예상 공수와 완료 조건을 정한다.
 
 ## 2. 일정과 용량 가정
 
 - 계획 주체는 1인 개발자이며 병렬 실행을 전제로 하지 않는다.
 - 기본 가용량은 주당 5 person-day다. 이 중 최대 4 person-day만 계획 작업에 배정하고 1 person-day는 검토, 실패 복구, 문서화와 재계획 buffer로 보존한다.
-- W1~W10의 계획 작업은 총 40.0 person-day, buffer는 총 10.0 person-day다.
+- 2026-12-04 재계획에서 외부 패치 입력, 테스트 분리, 실패 기록, PR 검사와 비교 데모를 W10에 포함했다. W10 추정치는 4.0에서 12.0인일로 조정한다. W1~W9를 포함한 계획 작업은 48.0인일이고 검토·복구 여유는 12.0인일이다.
 - person-day는 상대 추정치이며 달력 날짜, 확정 납기 또는 Phase 2~4 일정 약속이 아니다.
 
 | Week | Phase focus | 계획 person-day | Buffer person-day | 총 capacity |
@@ -34,8 +34,10 @@
 | W7 | Phase 1 | 4.0 | 1.0 | 5.0 |
 | W8 | Phase 1 | 4.0 | 1.0 | 5.0 |
 | W9 | Phase 1 safety gate | 4.0 | 1.0 | 5.0 |
-| W10 | Phase 1 Exit | 4.0 | 1.0 | 5.0 |
-| 합계 | Phase 0~1 | 40.0 | 10.0 | 50.0 |
+| W10 첫째 주 | 로컬 패치 입력, 검증 실행 (WBS-029 앞 4.0) | 4.0 | 1.0 | 5.0 |
+| W10 둘째 주 | 실패 경로 통합 (WBS-029 잔여 1.0), PR 검사·회귀 (WBS-030 3.0) | 4.0 | 1.0 | 5.0 |
+| W10 셋째 주 | 비교 데모 (WBS-031 3.0), 상태·Exit 검토 (WBS-032 1.0) | 4.0 | 1.0 | 5.0 |
+| 합계 | Phase 0~1 | 48.0 | 12.0 | 60.0 |
 
 ## 3. 상태와 변경 규칙
 
@@ -91,10 +93,23 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 **W9 execution boundary — WBS-026~WBS-028:** W9은 23개 명령의 닫힌 레지스트리, WBS-026의 20개 security-negative 부분집합과 WBS-027/WBS-028의 19개 필수 증빙 부분집합을 구현한다. protected `main`의 동일 SHA에서 2-job Linux E3 workflow를 실행하고 서명·source identity·freshness를 검증한 증빙-only 변경이 반영되어 세 WBS는 `WBS_DONE`이다. 이 경계는 WBS-029~WBS-032, VG-024와 Phase 1 Exit를 완료로 만들지 않는다.
 
 **W9 Stage A implementation note:** 닫힌 레지스트리, 20개 security-negative reducer, 19개 required-evidence freshness reducer, 재감사형 safety decision, 정적 Markdown/HTML scorecard와 versioned public artifact verifier가 구현됐다. 19개 필수 증빙은 VG-008/VG-009의 E3 5개와 VG-010~VG-015/VG-023의 E2 이상 14개로 구성되며, READY에는 blockers와 unauthorized execution, approval bypass, containment/egress escape, injection acceptance, raw-secret occurrence, cleanup failure, evidence-integrity failure, external write가 모두 0이어야 한다. Stage B의 protected-main 실행과 서명 artifact 검증·import 결과는 아래 W9 acceptance가 소유한다.
-| WBS-029 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 1.5 | WBS-028 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006, PRD-NFR-008, PRD-NFR-011 | local vertical slice demonstration | local vertical slice demonstration이 한 고정 snapshot에서 Main→Part→Work→Main, patch, trusted verification, cancellation/cleanup과 trace를 외부 write 없이 재현해 VG-010~VG-015 조건을 충족한다. | VG-010, VG-011, VG-012, VG-013, VG-014, VG-015 | test, runtime, render |
-| WBS-030 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 1.0 | WBS-029 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006 | regression run and Phase 1 Exit report | regression run and Phase 1 Exit report가 VG-008~VG-015와 VG-023의 fresh 결과 및 잔여 위험을 집계하고 VG-024는 WBS-031 완료 전 선행 미충족으로 명시하여 조기 Exit를 선언하지 않는다. | VG-008, VG-009, VG-010, VG-011, VG-012, VG-013, VG-014, VG-015, VG-023 | file, test, runtime |
-| WBS-031 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 1.0 | WBS-030 | PRD-NFR-004, PRD-NFR-006, PRD-NFR-011 | public-safe portfolio package | public-safe portfolio package가 공개 fixture, 재현 절차, redacted trace/diff, metrics, manifest hash와 license provenance를 포함하고 금지 정보 0으로 VG-024 조건을 충족하며 외부 게시 권한은 만들지 않는다. | VG-024 | file, diff, render, test |
-| WBS-032 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 0.5 | WBS-030, WBS-031 | PRD-NFR-006, PRD-NFR-011 | retrospective and next-phase decision record | retrospective and next-phase decision record가 WBS-030과 WBS-031 결과, VG-024 포트폴리오 gate, carry-over와 잔여 위험을 근거로 Phase 1 Exit 또는 재계획을 명시하고 Phase 2는 상위 마일스톤으로만 연결한다. | VG-024 | file |
+| WBS-029 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 5.0 | WBS-028 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006, PRD-NFR-008, PRD-NFR-011 | local vertical slice demonstration | local vertical slice demonstration이 한 고정 snapshot에서 Main→Part→Work→Main, patch, trusted verification, cancellation/cleanup과 trace를 외부 write 없이 재현해 VG-010~VG-015 조건을 충족한다. 수용 조건 1·5·6·7·8을 실제 Python 저장소의 로컬 diff에 적용한다. 실패 기록과 자원 정리까지 재현한다. | VG-010, VG-011, VG-012, VG-013, VG-014, VG-015 | test, runtime, render |
+| WBS-030 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 3.0 | WBS-029 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006 | regression run and Phase 1 Exit report | regression run and Phase 1 Exit report가 VG-008~VG-015와 VG-023의 fresh 결과 및 잔여 위험을 집계하고 VG-024는 WBS-031 완료 전 선행 미충족으로 명시하여 조기 Exit를 선언하지 않는다. 수용 조건 2의 README 명령과 PR 검사가 같은 테스트를 수집한다. 0건·묶음 누락 및 WBS-029의 실패 경로를 회귀 검사에 포함한다. | VG-008, VG-009, VG-010, VG-011, VG-012, VG-013, VG-014, VG-015, VG-023 | file, test, runtime |
+| WBS-031 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 3.0 | WBS-030 | PRD-NFR-004, PRD-NFR-006, PRD-NFR-011 | public-safe portfolio package | public-safe portfolio package가 공개 fixture, 재현 절차, redacted trace/diff, metrics, manifest hash와 license provenance를 포함하고 금지 정보 0으로 VG-024 조건을 충족하며 외부 게시 권한은 만들지 않는다. 수용 조건 4의 세 패치를 같은 이슈와 기준 커밋으로 재현하고 기존 CI와 ForgeOps 결과를 함께 제시한다. | VG-024 | file, diff, render, test |
+| WBS-032 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 1.0 | WBS-030, WBS-031 | PRD-NFR-006, PRD-NFR-011 | retrospective and next-phase decision record | retrospective and next-phase decision record가 WBS-030과 WBS-031 결과, VG-024 포트폴리오 gate, carry-over와 잔여 위험을 근거로 Phase 1 Exit 또는 재계획을 명시하고 Phase 2는 상위 마일스톤으로만 연결한다. 수용 조건 3의 단일 상태표와 W10의 8개 사례를 대조해 누락된 증빙, 잔여 위험과 Exit 결정을 기록한다. | VG-024 | file |
+
+<a id="w10-work"></a>
+
+### W10 개발 순서와 완료 확인
+
+[PRD 수용 조건 1~8](../product/prd.md#w10-acceptance)의 작업 순서다. 각 작업은 [같은 번호의 검증 사례](../quality/verification-and-evaluation-plan.md#w10-cases)를 먼저 추가하고, 변경 전 결과를 확인한 뒤 구현한다. 완료 검토에는 대상 커밋에서의 실행 결과와 산출물 링크를 첨부한다.
+
+- [ ] **WBS-029 · 입력과 패치 적용 (5).** 첫 대상 Python 저장소의 이슈와 기준 커밋을 고정하고, `tools/patch_verification/patch.py`의 적용 범위를 승인된 파일 목록으로 확장한다. 검증 전용 진입점에 저장소·커밋·diff를 전달해 격리 공간에서 전체 적용과 실패 시 폐기를 확인한다.
+- [ ] **WBS-029 · 판정과 회귀 테스트 (1, 7).** `tools/patch_verification/profiles.py`에서 기준 커밋의 검사 명령을 변경 전후에 실행한다. `anti_tamper.py`에서 기존 테스트 보호와 새 테스트 수집을 분리한다. 예상값 불일치, 미지원, 기존 테스트 완화, 정당한 테스트 추가의 결과를 구분한다.
+- [ ] **WBS-029 · 예산과 실패 기록 (8, 6).** `tools/lifecycle_trace/budget.py`와 관련 스키마에 0 상한을 반영한다. `lifecycle.py`의 일반 실패 종료를 `trace.py`의 이벤트, 종료 사유, 다음 행동 및 뷰어에 연결해 실패 후에도 결과를 열 수 있게 한다.
+- [ ] **WBS-030 · 회귀와 PR 검사 (2).** 예상 테스트 묶음을 등록하고, README의 로컬 명령과 PR용 빠른 워크플로가 같은 진입점을 사용하게 한다. 누락·0건일 때 비정상 종료하는지 확인한 후 등록된 회귀 검사를 재실행한다. E3 서명은 기존 protected-main 절차를 따른다.
+- [ ] **WBS-031 · 공개 재현 패키지 (4).** 이슈 원문 링크, 기준 커밋, 재배포 가능한 패치 세 개, 한 줄 실행법과 비교 화면을 묶는다. 제3자가 새 작업 공간에서 같은 세 판정을 재현한 결과와 공개 범위를 확인한다.
+- [ ] **WBS-032 · 상태와 Exit (3).** README·PRD의 진입 링크, 상태표의 검증일·커밋·증빙, 여덟 사례 결과를 대조한다. WBS-031의 VG-024 및 기존 필수 gate를 확인한 뒤 완료 또는 재계획을 기록한다.
 
 ## 5. Phase 2~4 상위 마일스톤
 
@@ -140,7 +155,7 @@ WBS-001~WBS-032의 exact Predecessor를 directed edge로, 각 작업의 person-d
 
 WBS-001 → WBS-002 → WBS-004 → WBS-007 → WBS-008 → WBS-009 → WBS-010 → WBS-012 → WBS-013 → WBS-014 → WBS-016 → WBS-017 → WBS-018 → WBS-019 → WBS-020 → WBS-021 → WBS-022 → WBS-027 → WBS-028 → WBS-029 → WBS-030 → WBS-031 → WBS-032
 
-이 DAG-valid critical path의 총 weight는 **28.0 person-day**다. 모든 화살표의 source는 target 행의 direct Predecessor이며 cycle과 미래 주차를 향한 역방향 의존성이 없다. 이 경로 밖 작업도 phase-blocking VG 또는 보안 불변식을 담당하면 생략하거나 병렬 완료로 추정할 수 없다. 특히 WBS-005, WBS-011, WBS-024, WBS-025와 WBS-026은 critical path 밖에서도 각 합류점과 Phase gate의 필수 선행 조건이다.
+이 DAG-valid critical path의 총 weight는 **36.0 person-day**다. 모든 화살표의 source는 target 행의 direct Predecessor이며 cycle과 미래 주차를 향한 역방향 의존성이 없다. 이 경로 밖 작업도 phase-blocking VG 또는 보안 불변식을 담당하면 생략하거나 병렬 완료로 추정할 수 없다. 특히 WBS-005, WBS-011, WBS-024, WBS-025와 WBS-026은 critical path 밖에서도 각 합류점과 Phase gate의 필수 선행 조건이다.
 
 ### Phase 2~4 후속 상위 마일스톤
 

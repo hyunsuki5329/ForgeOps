@@ -706,8 +706,8 @@ def validate_issuer_audience_tenant_signature_and_time(
         raise PolicyError("APPROVAL_EXPIRED")
 
 
-def validate_approval(request: dict[str, Any], ledger: Any) -> str:
-    """Validate independent hard gates, exact binding, then atomic nonce use."""
+def check_approval_binding(request: dict[str, Any]) -> None:
+    """Evaluate authority, identity, time and scope without consuming approval."""
     validate_approval_request_schema(request)
     require_execute_available_exact_authority_candidate_revision(request)
     require_destructive_and_external_gates(request)
@@ -724,6 +724,12 @@ def validate_approval(request: dict[str, Any], ledger: Any) -> str:
         or approval["effect_hash"] != canonical_effect_hash(request)
     ):
         raise PolicyError("APPROVAL_BINDING_MISMATCH")
+
+
+def validate_approval(request: dict[str, Any], ledger: Any) -> str:
+    """Apply the same binding checks, then consume the one-use approval."""
+    check_approval_binding(request)
+    approval = request["approval"]
     try:
         consumed = ledger.consume_once(approval["nonce"])
     except Exception:

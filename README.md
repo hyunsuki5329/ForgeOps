@@ -4,6 +4,35 @@ ForgeOps는 AI 에이전트가 소프트웨어 작업을 수행할 때 필요한
 
 [단계별 현재 상태와 검증 근거](docs/quality/verification-and-evaluation-plan.md#phase-status) · [W10 개발 순서와 완료 조건](docs/project/wbs.md#w10-work)
 
+저장소 루트에서 Python 3.11 이상 환경에 `python -m pip install -r requirements-check.txt`로 검사 도구를 설치합니다. 로컬과 PR에서 다음 명령으로 같은 테스트 묶음을 실행합니다. 필수 묶음이 빠지거나 수집된 테스트가 0개이면 실패한 묶음 이름을 출력합니다.
+
+```sh
+python -m tools.check
+```
+
+### Python 패치 검증
+
+공개 ZIP의 버전 2부터는 압축을 풀고 `comparison.html`을 열면 세 판정과 원본 CI 결과를 오프라인에서 비교할 수 있습니다. 각 패치 이름은 같은 ZIP 안의 검증 기록으로 연결됩니다.
+
+Git과 rootless Podman이 있는 Linux에서 다음 한 줄로 [이슈 1358의 세 패치](fixtures/more-itertools-1358/)를 비교합니다. 첫 실행은 고정 커밋과 검사 이미지를 받고 CI 도구를 준비합니다. 각 패치에서 upstream의 `make coverage`와 ForgeOps를 별도로 실행해 결과와 이유를 출력합니다. 함께 표시하는 [6개 Python 환경의 기존 CI 결과](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950)는 기준 커밋·트리·diff 해시가 일치하는 관측값입니다.
+
+```sh
+python -m tools.patch_verification.demo
+```
+
+자신의 저장소에서는 정확한 기준 커밋과 변경을 허용할 파일을 지정합니다. 기대 결과는 기준 커밋의 `forgeops-oracle.json`에 두거나 `--oracle`로 작업 트리 밖의 파일을 지정합니다. ForgeOps는 기준·변경 버전에 같은 Python API 입력을 보내고 반환값이나 예외를 호스트에서 대조합니다. 독립적인 기대값 없이 단위 테스트만 통과하면 `INCONCLUSIVE / TRUSTED_EXPECTATIONS_REQUIRED`를 반환합니다. [데모의 입력과 기대값 예시](fixtures/more-itertools-1358/oracle.json)
+
+아래 경로와 커밋은 실제 값으로 바꾸세요. `--output`은 원본 저장소 밖에 새로 만들 실행 디렉터리입니다.
+
+```sh
+python -m tools.patch_verification verify --repo ../project --base COMMIT_SHA --patch ../fix.diff --allow pkg.py --allow tests/test_issue.py --oracle ../expected.json --output ../run-1
+python -m tools.patch_verification show ../run-1
+```
+
+각 실행에서 Part가 읽기 전용으로 두 Git 트리의 변경 파일을 확인합니다. Main이 기준 커밋·변경 트리·diff·파일 범위·검사 프로필을 승인한 뒤 Work가 실행합니다. Main은 통과 후보의 기존 테스트, 회귀 테스트와 API 응답 해시를 독립적으로 대조합니다. `result.json`의 `handoffs`와 `trace.json`의 같은 증빙 ID에서 승인 내용과 실제 판정을 확인할 수 있습니다.
+
+현재 프로필은 표준 라이브러리 `unittest`를 사용합니다. 결과 디렉터리의 `view.html`을 열면 실패한 검사, 정리 결과, 다음 행동과 입력 diff를 볼 수 있습니다. 테스트별 전후 결과는 `result.json`, 이벤트는 `trace.json`, 원본 패치는 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다. 실행 중 Ctrl-C를 누르면 이후 검사를 중단하고 종료 코드 130과 `USER_CANCELLED`를 기록합니다. 이때도 같은 경로에서 마지막 diff, 진행 중이던 검사와 정리 결과를 확인할 수 있습니다.
+
 ## ForgeOps란?
 
 에이전트 기반 개발 자동화에서는 “무엇을 만들 것인가”와 “어떤 권한으로 어떻게 실행할 것인가”를 분리해야 합니다. ForgeOps는 이 경계를 계약으로 고정하고, 승인된 실행과 검증 결과만 신뢰할 수 있는 기록으로 남기도록 설계합니다.

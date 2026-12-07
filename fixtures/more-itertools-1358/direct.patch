@@ -1,0 +1,49 @@
+diff --git a/more_itertools/recipes.py b/more_itertools/recipes.py
+--- a/more_itertools/recipes.py
++++ b/more_itertools/recipes.py
+@@ -601,6 +601,11 @@
+     ``itertools.product(*args, repeat=repeat)``.
+ 
+     """
++    repeat = _index(repeat)
++    if repeat < 0:
++        raise ValueError('repeat argument cannot be negative')
++    if repeat == 0:
++        return ()
+     pools = tuple(map(tuple, iterables)) * repeat
+     return tuple(map(choice, pools))
+ 
+diff --git a/tests/test_random_product_issue.py b/tests/test_random_product_issue.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_random_product_issue.py
+@@ -0,0 +1,29 @@
++from unittest import TestCase
++
++from more_itertools import random_product
++
++
++class RandomProductIssueTests(TestCase):
++    def test_zero_leaves_the_iterator_untouched(self):
++        values = iter((3, 5))
++        self.assertEqual(random_product(values, repeat=0), ())
++        self.assertEqual(list(values), [3, 5])
++
++    def test_negative_is_rejected_before_reading_the_input(self):
++        values = iter((1,))
++        with self.assertRaises(ValueError):
++            random_product(values, repeat=-1)
++        self.assertEqual(list(values), [1])
++
++    def test_invalid_type_is_rejected_before_reading_the_input(self):
++        values = iter((7,))
++        with self.assertRaises(TypeError):
++            random_product(values, repeat=1.5)
++        self.assertEqual(list(values), [7])
++
++    def test_index_protocol(self):
++        class Twice:
++            def __index__(self):
++                return 2
++
++        self.assertEqual(random_product([9], repeat=Twice()), (9, 9))

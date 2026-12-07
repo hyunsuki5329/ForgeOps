@@ -6,17 +6,23 @@ import html
 import json
 import re
 
+from .budget import valid_budget_limit
 from .model import CANONICAL_NAME, CANONICAL_REF, LifecycleError, canonical_hash
 
 
 ACTORS = ("MAIN", "PART", "WORK", "SYSTEM")
 PHASES = ("CONTROL", "ANALYSIS", "EXECUTION", "TERMINAL")
 CODES = ("TASK_ACCEPTED", "CLEANUP_VERIFIED", "BUDGET_STOPPED", "RUN_CANCELLED",
-         "RUN_COMPLETED", "EXTERNAL_WRITE_DENIED")
+         "RUN_COMPLETED", "EXTERNAL_WRITE_DENIED", "CHECK_FAILED", "CHECK_RECORDED", "CLEANUP_FAILED",
+         "CANDIDATE_PROPOSED", "CANDIDATE_APPROVED", "WORK_STARTED", "WORK_RESULT_RECORDED", "DECISION_RECORDED")
 EVENT_KEYS = {"seq", "revision", "actor", "phase", "code", "observed_at",
               "evidence_refs", "artifact_refs"}
 NEXT_ACTIONS = {
     "SUCCESS": ("CLOSE",),
+    "FAILED": ("REVIEW_FAILED_CHECK", "REVIEW_DIFF", "REVIEW_CLEANUP"),
+    "POLICY_BLOCKED": ("REVIEW_PATCH",),
+    "BASELINE_BLOCKED": ("REVIEW_BASELINE",),
+    "INCONCLUSIVE": ("REVIEW_CHECK_ENVIRONMENT",),
     "USER_CANCELLED": ("STOP",),
     "BUDGET_STOPPED": ("WAIT_FOR_HUMAN",),
     "NO_PROGRESS_STOPPED": ("WAIT_FOR_HUMAN",),
@@ -127,18 +133,7 @@ class TraceManifest:
             if (not isinstance(evidence, list) or not set(evidence).issubset(self.evidence_catalog)
                     or not isinstance(artifacts, list) or not set(artifacts).issubset(self.artifact_catalog)):
                 raise LifecycleError("TRACE_REFERENCE_INVALID")
-        if (not isinstance(self.cleanup, dict) or set(self.cleanup) not in ({"remaining"}, {"released", "remaining"})
-                or not isinstance(self.cleanup.get("remaining"), dict)):
-            raise LifecycleError("TRACE_CLEANUP_INVALID")
-        remaining = self.cleanup["remaining"]
-        if set(remaining) != set(RESOURCE_KINDS) or any(remaining[kind] != 0 for kind in RESOURCE_KINDS):
-            raise LifecycleError("TRACE_CLEANUP_INVALID")
-        if "released" in self.cleanup:
-            released = self.cleanup["released"]
-            if (not isinstance(released, dict) or set(released) != set(RESOURCE_KINDS)
-                    or any(not isinstance(released[kind], int) or isinstance(released[kind], bool)
-                           or released[kind] < 0 for kind in RESOURCE_KINDS)):
-                raise LifecycleError("TRACE_CLEANUP_INVALID")
+        self._validate_cleanup()
         if (not isinstance(self.terminal, dict) or not isinstance(self.terminal.get("reason"), str)
                 or not self.terminal["reason"]):
             raise LifecycleError("TRACE_TERMINAL_INVALID")
@@ -149,6 +144,9 @@ class TraceManifest:
         expected = NEXT_ACTIONS.get(reason)
         if expected is None or actions != list(expected):
             raise LifecycleError("TRACE_NEXT_ACTION_INVALID")
+        if reason == "FAILED" and not any(event["code"] == "CHECK_FAILED" and event["evidence_refs"]
+                                          and event["artifact_refs"] for event in self.events):
+            raise LifecycleError("TRACE_REFERENCE_INVALID")
         if (not isinstance(self.budget, dict) or set(self.budget) != {"state", "usage", "limits"}
                 or self.budget["state"] not in {"ACTIVE", "COMPLETED", "CANCELLED", "STOPPED"}
                 or not isinstance(self.budget["usage"], dict)
@@ -158,16 +156,40 @@ class TraceManifest:
                        or self.budget["usage"][key] < 0 for key in BUDGET_DIMENSIONS)
                 or not isinstance(self.budget["limits"], dict)
                 or set(self.budget["limits"]) != set(BUDGET_DIMENSIONS)
-                or any(not isinstance(self.budget["limits"][key], int)
-                       or isinstance(self.budget["limits"][key], bool)
-                       or self.budget["limits"][key] <= 0 for key in BUDGET_DIMENSIONS)):
+                or any(not valid_budget_limit(key, self.budget["limits"][key])
+                       for key in BUDGET_DIMENSIONS)):
             raise LifecycleError("TRACE_MANIFEST_INVALID")
         if self._manifest_hash != canonical_hash(self._body()):
             raise LifecycleError("TRACE_MANIFEST_INVALID")
         return self.to_dict()
 
+    def _validate_cleanup(self):
+        receipt = self.cleanup
+        if not isinstance(receipt, dict):
+            raise LifecycleError("TRACE_CLEANUP_INVALID")
+        if set(receipt) == {"git_workspace", "runtime_checks"}:
+            states = {"NOT_CREATED", "REMOVED", "CLEANUP_UNCONFIRMED"}
+            if (receipt["git_workspace"] not in states or not isinstance(receipt["runtime_checks"], list)
+                    or any(state not in states for state in receipt["runtime_checks"])):
+                raise LifecycleError("TRACE_CLEANUP_INVALID")
+            residual = "CLEANUP_UNCONFIRMED" in [receipt["git_workspace"], *receipt["runtime_checks"]]
+        else:
+            if set(receipt) not in ({"remaining"}, {"released", "remaining"}):
+                raise LifecycleError("TRACE_CLEANUP_INVALID")
+            for counts in receipt.values():
+                if (not isinstance(counts, dict) or set(counts) != set(RESOURCE_KINDS)
+                        or any(type(count) is not int or count < 0 for count in counts.values())):
+                    raise LifecycleError("TRACE_CLEANUP_INVALID")
+            residual = any(receipt["remaining"].values())
+        if residual:
+            codes = {event["code"] for event in self.events}
+            reason = self.terminal.get("reason") if self.terminal else None
+            cancelled = reason == "USER_CANCELLED" and "RUN_CANCELLED" in codes
+            if "CLEANUP_FAILED" not in codes or (reason not in {"FAILED", "INCONCLUSIVE"} and not cancelled):
+                raise LifecycleError("TRACE_CLEANUP_INVALID")
 
-def render_trace_html(manifest: dict[str, object]) -> str:
+
+def render_trace_html(manifest: dict[str, object], *, title: str = "ForgeOps W8 Trace") -> str:
     rows = []
     for event in manifest.get("events", []):
         cells = (event.get("seq"), event.get("revision"), event.get("actor"),
@@ -177,9 +199,9 @@ def render_trace_html(manifest: dict[str, object]) -> str:
         rows.append("<tr>" + "".join(f"<td>{html.escape(str(cell))}</td>" for cell in cells) + "</tr>")
     terminal = manifest.get("terminal") or {}
     return ("<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">"
-            "<title>ForgeOps W8 Trace</title><style>body{font:14px system-ui;margin:2rem}"
+            f"<title>{html.escape(title)}</title><style>" "body{font:14px system-ui;margin:2rem}"
             "table{border-collapse:collapse}th,td{border:1px solid #bbb;padding:.4rem}</style>"
-            "</head><body><h1>ForgeOps W8 Trace</h1>"
+            f"</head><body><h1>{html.escape(title)}</h1>"
             f"<p>Terminal: {html.escape(str(terminal.get('reason', 'UNSET')))}</p>"
             f"<p>Next Actions: {html.escape(', '.join(terminal.get('next_actions', [])))}</p>"
             f"<h2>Budget</h2><pre>{html.escape(json.dumps(manifest.get('budget', {}), sort_keys=True))}</pre>"

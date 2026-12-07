@@ -1,0 +1,10 @@
+{
+  "module": "more_itertools",
+  "function": "random_product",
+  "cases": [
+    {"id": "zero", "args": [{"$iterator": [3, 5]}], "kwargs": {"repeat": 0}, "expected": {"return": [], "remaining": {"0": [3, 5]}}},
+    {"id": "negative", "args": [{"$iterator": [1]}], "kwargs": {"repeat": -1}, "expected": {"raises": "ValueError", "remaining": {"0": [1]}}},
+    {"id": "non_integer", "args": [{"$iterator": [7]}], "kwargs": {"repeat": 1.5}, "expected": {"raises": "TypeError", "remaining": {"0": [7]}}},
+    {"id": "positive", "args": [[9]], "kwargs": {"repeat": 2}, "expected": {"return": [9, 9], "remaining": {}}}
+  ]
+}

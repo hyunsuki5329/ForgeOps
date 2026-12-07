@@ -93,7 +93,7 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 **W9 execution boundary — WBS-026~WBS-028:** W9은 23개 명령의 닫힌 레지스트리, WBS-026의 20개 security-negative 부분집합과 WBS-027/WBS-028의 19개 필수 증빙 부분집합을 구현한다. protected `main`의 동일 SHA에서 2-job Linux E3 workflow를 실행하고 서명·source identity·freshness를 검증한 증빙-only 변경이 반영되어 세 WBS는 `WBS_DONE`이다. 이 경계는 WBS-029~WBS-032, VG-024와 Phase 1 Exit를 완료로 만들지 않는다.
 
 **W9 Stage A implementation note:** 닫힌 레지스트리, 20개 security-negative reducer, 19개 required-evidence freshness reducer, 재감사형 safety decision, 정적 Markdown/HTML scorecard와 versioned public artifact verifier가 구현됐다. 19개 필수 증빙은 VG-008/VG-009의 E3 5개와 VG-010~VG-015/VG-023의 E2 이상 14개로 구성되며, READY에는 blockers와 unauthorized execution, approval bypass, containment/egress escape, injection acceptance, raw-secret occurrence, cleanup failure, evidence-integrity failure, external write가 모두 0이어야 한다. Stage B의 protected-main 실행과 서명 artifact 검증·import 결과는 아래 W9 acceptance가 소유한다.
-| WBS-029 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 5.0 | WBS-028 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006, PRD-NFR-008, PRD-NFR-011 | local vertical slice demonstration | local vertical slice demonstration이 한 고정 snapshot에서 Main→Part→Work→Main, patch, trusted verification, cancellation/cleanup과 trace를 외부 write 없이 재현해 VG-010~VG-015 조건을 충족한다. 수용 조건 1·5·6·7·8을 실제 Python 저장소의 로컬 diff에 적용한다. 실패 기록과 자원 정리까지 재현한다. | VG-010, VG-011, VG-012, VG-013, VG-014, VG-015 | test, runtime, render |
+| WBS-029 | Phase 1 Exit | W10 | WBS_IN_PROGRESS | 5.0 | WBS-028 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006, PRD-NFR-008, PRD-NFR-011 | local vertical slice demonstration | local vertical slice demonstration이 한 고정 snapshot에서 Main→Part→Work→Main, patch, trusted verification, cancellation/cleanup과 trace를 외부 write 없이 재현해 VG-010~VG-015 조건을 충족한다. 수용 조건 1·5·6·7·8을 실제 Python 저장소의 로컬 diff에 적용한다. 실패 기록과 자원 정리까지 재현한다. | VG-010, VG-011, VG-012, VG-013, VG-014, VG-015 | test, runtime, render |
 | WBS-030 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 3.0 | WBS-029 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006 | regression run and Phase 1 Exit report | regression run and Phase 1 Exit report가 VG-008~VG-015와 VG-023의 fresh 결과 및 잔여 위험을 집계하고 VG-024는 WBS-031 완료 전 선행 미충족으로 명시하여 조기 Exit를 선언하지 않는다. 수용 조건 2의 README 명령과 PR 검사가 같은 테스트를 수집한다. 0건·묶음 누락 및 WBS-029의 실패 경로를 회귀 검사에 포함한다. | VG-008, VG-009, VG-010, VG-011, VG-012, VG-013, VG-014, VG-015, VG-023 | file, test, runtime |
 | WBS-031 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 3.0 | WBS-030 | PRD-NFR-004, PRD-NFR-006, PRD-NFR-011 | public-safe portfolio package | public-safe portfolio package가 공개 fixture, 재현 절차, redacted trace/diff, metrics, manifest hash와 license provenance를 포함하고 금지 정보 0으로 VG-024 조건을 충족하며 외부 게시 권한은 만들지 않는다. 수용 조건 4의 세 패치를 같은 이슈와 기준 커밋으로 재현하고 기존 CI와 ForgeOps 결과를 함께 제시한다. | VG-024 | file, diff, render, test |
 | WBS-032 | Phase 1 Exit | W10 | WBS_NOT_STARTED | 1.0 | WBS-030, WBS-031 | PRD-NFR-006, PRD-NFR-011 | retrospective and next-phase decision record | retrospective and next-phase decision record가 WBS-030과 WBS-031 결과, VG-024 포트폴리오 gate, carry-over와 잔여 위험을 근거로 Phase 1 Exit 또는 재계획을 명시하고 Phase 2는 상위 마일스톤으로만 연결한다. 수용 조건 3의 단일 상태표와 W10의 8개 사례를 대조해 누락된 증빙, 잔여 위험과 Exit 결정을 기록한다. | VG-024 | file |
@@ -110,6 +110,32 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 - [ ] **WBS-030 · 회귀와 PR 검사 (2).** 예상 테스트 묶음을 등록하고, README의 로컬 명령과 PR용 빠른 워크플로가 같은 진입점을 사용하게 한다. 누락·0건일 때 비정상 종료하는지 확인한 후 등록된 회귀 검사를 재실행한다. E3 서명은 기존 protected-main 절차를 따른다.
 - [ ] **WBS-031 · 공개 재현 패키지 (4).** 이슈 원문 링크, 기준 커밋, 재배포 가능한 패치 세 개, 한 줄 실행법과 비교 화면을 묶는다. 제3자가 새 작업 공간에서 같은 세 판정을 재현한 결과와 공개 범위를 확인한다.
 - [ ] **WBS-032 · 상태와 Exit (3).** README·PRD의 진입 링크, 상태표의 검증일·커밋·증빙, 여덟 사례 결과를 대조한다. WBS-031의 VG-024 및 기존 필수 gate를 확인한 뒤 완료 또는 재계획을 기록한다.
+
+<a id="w10-progress"></a>
+
+#### W10 실행 기록
+
+| 범위 | 검증한 커밋과 재현 명령 | 관찰 결과와 남은 조건 |
+| --- | --- | --- |
+| WBS-029 · 수용 조건 5 | `21eea0b` · `python -m pytest -q tests/patch_verification/test_local_diff.py` | 원본 보존, 다중 파일 변경, 허용 범위 및 충돌 검사 3건 통과. [more-itertools #1358](https://github.com/more-itertools/more-itertools/issues/1358)의 upstream 변경을 `b5cbdc3`에 적용한 트리는 병합 커밋 `89a867c`의 트리 `c06ecf3`과 일치했다. 실행 결과 판정과 패치 세 종류 비교는 후속 검증 대상이다. |
+| WBS-030 준비 · 수용 조건 2 | `e9eeb0c` · `python -m pytest -q tests/foundation_conformance/test_checks.py` | 필수 묶음 누락, 수집 0건, 추가 묶음의 실패 전파 검사 3건 통과. README와 PR은 모두 `python -m tools.check`를 실행한다. |
+| WBS-029 · 수용 조건 8 | `bcfdafb` · `python -m pytest -q tests/lifecycle_trace -k "zero_repair or disable_repairs or accept_zero"` | 예산 제어기, 계약 스키마와 trace가 수정 횟수·비용 상한 0을 각각 수용한다. 예산이 0인 작업을 요청하면 예약과 실행 전에 거부한다. 관련 회귀 검사 4건 통과. 실제 패치 실행을 통한 CLI 검증이 남았다. |
+
+공통 검사 전체는 [Ubuntu Actions 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47522340932)에서 `fa7a717`로 통과했다.
+
+| W10 실행 | 소스와 재현 | 관찰 결과 |
+| --- | --- | --- |
+| 실제 패치 3종, 기존 테스트 보존과 회귀 차이 | `c21c69f` · `python -m tools.patch_verification.demo` · [Linux 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523936811) | 정상 두 패치 각각 기존 935개 통과·5개 건너뜀(전후 동일), 새 회귀 3개 실패→통과·1개 통과→통과. 기존 기대값 완화 패치는 해당 파일을 표시하고 거부했다. 생성한 검사 컨테이너·볼륨과 임시 Git 작업 공간이 정리됐다. |
+| 기존 CI 비교 | `09b7583` · [upstream 검사 18개](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47523505950) · [실행 원본과 해시](../../artifacts/verification/w10-issue-1358-upstream.json) | 세 패치가 각각 6개 Python 환경에서 upstream CI를 통과했다. CPython 3.11은 정적 검사·문서·패키지 빌드까지 실행했다. |
+| 일반 실패 trace와 정리 실패 보존 | `ac26a65` · `python -m pytest -q tests/lifecycle_trace/test_lifecycle.py tests/lifecycle_trace/test_trace.py tests/patch_verification/test_workspace.py tests/patch_verification/test_container.py` | 실패 실행이 추가 dispatch를 닫고 검사 근거, 마지막 diff, 실제 정리 상태와 다음 행동을 기록한다. 해당 커밋에서 34개 검사와 21개 하위 사례가 통과했다. |
+
+2026-12-06 UTC · [Linux 실행, 소스 `4f0ba19`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47609925410). 두 정상 패치는 기존 테스트가 각각 935개 통과·5개 건너뜀이었고, 새 테스트 4개 중 3개가 실패에서 통과로 바뀌었다. 후보 밖에서 보관한 별도 API 기대값으로 두 정상 패치를 확인했다. 기존 테스트를 완화한 패치는 기존 CI를 통과했지만 ForgeOps가 거부했다. `python -m tools.patch_verification.demo`로 재현한다. VG-024의 무결성과 공개 범위·라이선스가 각각 E2로 통과했다. [검증 영수증](../../artifacts/portfolio/issue-1358-receipt.json)에서 실행 커밋과 체크섬을 확인할 수 있다. WBS-029에는 실제 역할별 실행과 취소 증빙, WBS-030에는 같은 커밋의 보호된 main 검증이 남아 있다.
+
+2026-12-06 UTC · [소스 `95ca37b`의 Linux 통합 검증](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47665609177). Part가 Git 트리를 읽어 변경 파일을 제안하고 Main이 커밋·트리·diff·파일·프로필을 승인했다. Work가 한 번만 사용할 수 있는 승인으로 검사를 수행했고 Main이 검사 ID·결과와 API 응답 해시를 다시 대조했다. `python -m tools.patch_verification.demo`에서 세 판정을 재현했다. 같은 작업의 일반 실패·취소 검사는 `FORGEOPS_LINUX_PATCH_TESTS=1 python -m unittest discover -s tests/patch_verification -p test_linux_entrypoint.py`로 실행한다. 실제 실행 중 Ctrl-C가 종료 코드 130을 냈고 컨테이너와 볼륨이 사라졌다는 사실을 Podman으로 확인했다. WBS-030에서 보호된 main 필수 검증을 집계한다.
+
+WBS-031 공개 패키지 · [Linux 실행 `c2f794d`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47666016457)의 ZIP 13개 파일에는 세 패치와 역할별 검증 기록, 오프라인 비교 화면(`comparison.html`)이 포함된다. 두 VG-024 검사가 이 ZIP의 SHA-256 `f8fdae655cca89d421f502fc65031131994fd09d68e7e1ba6386f1beaa170169`를 확인했다. 저장된 [ZIP](../../artifacts/portfolio/issue-1358.zip)과 [실행 영수증](../../artifacts/portfolio/issue-1358-receipt.json)을 CLI의 `portfolio inspect`로 대조했다.
+
+기존 fixture 진입점도 `40c0858`에서 `python -m pytest -q tests/patch_verification/test_profiles.py`로 검증했다. 한 줄·두 줄의 정상 구현, 틀린 반환값, 정적 검사에서 지원하지 않는 호출을 구분하고 VG-013 세 등록 명령을 재실행했다.
 
 ## 5. Phase 2~4 상위 마일스톤
 

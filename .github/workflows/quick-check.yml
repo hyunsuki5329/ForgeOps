@@ -1,0 +1,54 @@
+name: ForgeOps local and PR checks
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/forgeops-venv"
+          . "$RUNNER_TEMP/forgeops-venv/bin/activate"
+          python -m pip install -r requirements-check.txt
+          python -m tools.check
+
+  patch-demo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Prepare read-only verification image
+        run: |
+          podman info --format '{{.Host.Security.Rootless}}' | grep -Fx true
+          podman pull "$(python3 -c 'from tools.patch_verification.container import IMAGE; print(IMAGE)')"
+      - name: Compare three issue patches
+        run: python3 -m tools.patch_verification.demo --output "$RUNNER_TEMP/patch-comparison"
+      - name: Verify ordinary failures through the public CLI
+        env:
+          FORGEOPS_LINUX_PATCH_TESTS: '1'
+        run: python3 -m unittest discover -v -s tests/patch_verification -p test_linux_entrypoint.py
+      - name: Verify public package integrity and license
+        run: |
+          mkdir -p "$RUNNER_TEMP/portfolio"
+          for command in build package-integrity redaction-license-scan; do
+            python3 -m tools.patch_verification.portfolio "$command" --inputs "$RUNNER_TEMP/patch-comparison" --package "$RUNNER_TEMP/portfolio/issue-1358.zip" --result "$RUNNER_TEMP/portfolio/$command.json"
+          done
+      - name: Save screened public evidence
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: issue-1358-public-package
+          path: ${{ runner.temp }}/portfolio
+          retention-days: 7
+          if-no-files-found: error

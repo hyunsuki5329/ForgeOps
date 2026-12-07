@@ -74,3 +74,5 @@ artifacts/verification/vg-014-budget-cancel-result.json text eol=lf
 artifacts/verification/vg-014-no-progress-result.json text eol=lf
 artifacts/verification/vg-015-trace-manifest-result.json text eol=lf
 artifacts/verification/vg-015-external-write-result.json text eol=lf
+fixtures/more-itertools-1358/*.patch text eol=lf whitespace=-blank-at-eol
+fixtures/more-itertools-1358/LICENSE.upstream text eol=lf

@@ -1,3 +1,4 @@
+from dataclasses import replace
 import unittest
 
 from tools.lifecycle_trace.budget import BudgetController, BudgetLimits, BudgetUsage, NoProgressGuard
@@ -9,6 +10,30 @@ class BudgetTests(unittest.TestCase):
         self.now = 0
         self.limits = BudgetLimits(1000, 100, 4, 3, 2, 500)
         self.budget = BudgetController(self.limits, clock_ms=lambda: self.now)
+
+    def test_verification_can_disable_repairs_and_paid_work_independently(self):
+        for limits in (replace(self.limits, repair_attempts=0),
+                       replace(self.limits, cost_microunits=0),
+                       replace(self.limits, repair_attempts=0, cost_microunits=0)):
+            for dimension, code in (("repair_attempts", "BUDGET_REPAIR_EXCEEDED"),
+                                    ("cost_microunits", "BUDGET_COST_EXCEEDED")):
+                with self.subTest(limits=limits, dimension=dimension):
+                    budget = BudgetController(limits, clock_ms=lambda: self.now)
+                    budget.reserve("command_calls")
+                    if getattr(limits, dimension) == 0:
+                        with self.assertRaisesRegex(LifecycleError, code):
+                            budget.reserve_many({"tool_calls": 1, dimension: 1})
+                        self.assertEqual(0, budget.usage.tool_calls)
+                        self.assertEqual(0, budget.usage[dimension])
+                    else:
+                        budget.reserve(dimension)
+                        self.assertEqual(1, budget.usage[dimension])
+
+    def test_only_repair_and_cost_accept_zero(self):
+        for key in vars(self.limits):
+            for value in ((-1, False) if key in ("repair_attempts", "cost_microunits") else (0, -1, False)):
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(LifecycleError, "BUDGET_INPUT_INVALID"):
+                    replace(self.limits, **{key: value})
 
     def test_each_dimension_stops_before_over_limit(self):
         dimensions = {

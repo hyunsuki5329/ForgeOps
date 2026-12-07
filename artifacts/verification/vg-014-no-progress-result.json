@@ -75,11 +75,11 @@
   "evidence_tier": "E2",
   "gate_id": "VG-014",
   "input_hashes": {
-    "profile_source": "d5a7b3feb4ff231ce32e8e28e7b9458a99065f814a88c42ce43eb686c264db17",
-    "schema": "bfc64c48af63006b7a91d25a2def4d4811f466f972e2de379b5a0e9a1e1b6c09",
+    "profile_source": "1a7899ffbd1d3c69b96e9f124d0d76252a0a23544aaad9cdfa212c5e2f48bfde",
+    "schema": "f3ae1a39a9c87e6d7bcac80432d8e367b4f5d2bb9c5cfdc0d0bf6641cfcb6555",
     "suite": "8ff793f3f70ecd156b60471a9c0a101fad85d2636ad8cfc62581f962173a33b7"
   },
-  "observed_at": "2026-08-30T02:25:25Z",
+  "observed_at": "2026-12-06T15:13:09Z",
   "profile_id": "forgeops-lifecycle-budget",
   "result_version": "1.0",
   "status": "PASSED",

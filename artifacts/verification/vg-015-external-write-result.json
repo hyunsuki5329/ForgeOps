@@ -79,7 +79,7 @@
     "schema": "f3ae1a39a9c87e6d7bcac80432d8e367b4f5d2bb9c5cfdc0d0bf6641cfcb6555",
     "suite": "8ff793f3f70ecd156b60471a9c0a101fad85d2636ad8cfc62581f962173a33b7"
   },
-  "observed_at": "2026-12-06T15:13:11Z",
+  "observed_at": "2026-12-07T05:56:23Z",
   "profile_id": "forgeops-trace-manifest",
   "result_version": "1.0",
   "status": "PASSED",

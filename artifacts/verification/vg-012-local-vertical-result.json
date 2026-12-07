@@ -199,7 +199,7 @@
     "snapshot_schema": "881ae532f821ad61fc4c57c0c285297fcaa124f7dd2336447f6879d05dc52bac",
     "suite": "570c4b60e417c3bdb9618abbf1aeec9414bf6f0c2f7bf21c19839908c282d144"
   },
-  "observed_at": "2026-08-30T02:25:24Z",
+  "observed_at": "2026-12-07T05:56:21Z",
   "profile_id": "forgeops-local-vertical",
   "result_version": "1.0",
   "status": "PASSED",

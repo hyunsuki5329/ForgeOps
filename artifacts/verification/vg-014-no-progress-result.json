@@ -79,7 +79,7 @@
     "schema": "f3ae1a39a9c87e6d7bcac80432d8e367b4f5d2bb9c5cfdc0d0bf6641cfcb6555",
     "suite": "8ff793f3f70ecd156b60471a9c0a101fad85d2636ad8cfc62581f962173a33b7"
   },
-  "observed_at": "2026-12-07T05:56:22Z",
+  "observed_at": "2026-12-08T16:26:35Z",
   "profile_id": "forgeops-lifecycle-budget",
   "result_version": "1.0",
   "status": "PASSED",

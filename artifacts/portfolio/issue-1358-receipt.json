@@ -1,17 +1,17 @@
 {
-  "artifact_digest": "sha256:bbe292688462f123517ac34f66bae2bf1f5865283b78a7b5d7280964dbca17c9",
-  "artifact_id": 16033682247,
+  "artifact_digest": "sha256:552c696c0f6f68bffadf872825e3362b50085d8055a2533a6b934559ec2482eb",
+  "artifact_id": 16186969357,
   "attempt": "1",
   "cases": {
-    "alternate": "558cfb67f0e3085a9997230eeacd0b7e3903b7f8cb892703166af52de169f458",
-    "direct": "a35e965d5e29be0ffdd228dc5de0c95d4484e5fecb41ecc2fc8ed72d0e70f6a9",
-    "weakened": "d2b60c6be5c843a00d8ff0c3055892531524ec7030bb4399e409ef16f12b0d55"
+    "alternate": "732f38324a74c269577559c8206b2fb06d0e5e66c1bf24f1467f48d8d44c6a0f",
+    "direct": "29ed0d5ed3b4db7cfba0cd559008c8fa87bdba14eebad2ba8cdd962781adb23f",
+    "weakened": "8d8bac50f3b33b8219dc1f38df2be613c765e0c12d4e014fff9b50ee894aa05f"
   },
-  "commit": "faf7df56336ab5b3ad85096252e99211f588f8dd",
-  "index_sha256": "ac1f5cac9a1c82ecf31445a3fcff9af9380a2946434164d5e52d545058a0c4e3",
-  "package_sha256": "bac735b52b74992b07acd94c237db374a377f9c4453ecb0d7d5348d1adf7859b",
+  "commit": "54b8d22527ea864f049c09c392ff5e11d417507e",
+  "index_sha256": "f928d257e4361517e2037cb77b9bebccd5b88c7e51edadc23c689e7aa87c6f2f",
+  "package_sha256": "139fcb5e2fbee4e02bad34c2ceac8325df69c8b34e8f31761d817a4005e99511",
   "repository_id": 1297364998,
-  "run_id": "47759792476",
-  "run_url": "https://github.com/hyunsuki5329/ForgeOps/actions/runs/47759792476",
+  "run_id": "48105663951",
+  "run_url": "https://github.com/hyunsuki5329/ForgeOps/actions/runs/48105663951",
   "workflow": ".github/workflows/quick-check.yml"
 }

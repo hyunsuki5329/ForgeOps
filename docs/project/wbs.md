@@ -96,7 +96,7 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 | WBS-029 | Phase 1 Exit | W10 | WBS_DONE | 5.0 | WBS-028 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006, PRD-NFR-008, PRD-NFR-011 | local vertical slice demonstration | local vertical slice demonstration이 한 고정 snapshot에서 Main→Part→Work→Main, patch, trusted verification, cancellation/cleanup과 trace를 외부 write 없이 재현해 VG-010~VG-015 조건을 충족한다. 수용 조건 1·5·6·7·8을 실제 Python 저장소의 로컬 diff에 적용한다. 실패 기록과 자원 정리까지 재현한다. | VG-010, VG-011, VG-012, VG-013, VG-014, VG-015 | test, runtime, render |
 | WBS-030 | Phase 1 Exit | W10 | WBS_DONE | 3.0 | WBS-029 | PRD-FR-008, PRD-FR-009, PRD-FR-010, PRD-FR-011, PRD-FR-012, PRD-FR-013, PRD-NFR-001, PRD-NFR-003, PRD-NFR-005, PRD-NFR-006 | regression run and Phase 1 Exit report | regression run and Phase 1 Exit report가 VG-008~VG-015와 VG-023의 fresh 결과 및 잔여 위험을 집계하고 VG-024는 WBS-031 완료 전 선행 미충족으로 명시하여 조기 Exit를 선언하지 않는다. 수용 조건 2의 README 명령과 PR 검사가 같은 테스트를 수집한다. 0건·묶음 누락 및 WBS-029의 실패 경로를 회귀 검사에 포함한다. | VG-008, VG-009, VG-010, VG-011, VG-012, VG-013, VG-014, VG-015, VG-023 | file, test, runtime |
 | WBS-031 | Phase 1 Exit | W10 | WBS_DONE | 3.0 | WBS-030 | PRD-NFR-004, PRD-NFR-006, PRD-NFR-011 | public-safe portfolio package | public-safe portfolio package가 공개 fixture, 재현 절차, redacted trace/diff, metrics, manifest hash와 license provenance를 포함하고 금지 정보 0으로 VG-024 조건을 충족하며 외부 게시 권한은 만들지 않는다. 수용 조건 4의 세 패치를 같은 이슈와 기준 커밋으로 재현하고 기존 CI와 ForgeOps 결과를 함께 제시한다. | VG-024 | file, diff, render, test |
-| WBS-032 | Phase 1 Exit | W10 | WBS_IN_PROGRESS | 1.0 | WBS-030, WBS-031 | PRD-NFR-006, PRD-NFR-011 | retrospective and next-phase decision record | retrospective and next-phase decision record가 WBS-030과 WBS-031 결과, VG-024 포트폴리오 gate, carry-over와 잔여 위험을 근거로 Phase 1 Exit 또는 재계획을 명시하고 Phase 2는 상위 마일스톤으로만 연결한다. 수용 조건 3의 단일 상태표와 W10의 8개 사례를 대조해 누락된 증빙, 잔여 위험과 Exit 결정을 기록한다. | VG-024 | file |
+| WBS-032 | Phase 1 Exit | W10 | WBS_DONE | 1.0 | WBS-030, WBS-031 | PRD-NFR-006, PRD-NFR-011 | retrospective and next-phase decision record | retrospective and next-phase decision record가 WBS-030과 WBS-031 결과, VG-024 포트폴리오 gate, carry-over와 잔여 위험을 근거로 Phase 1 Exit 또는 재계획을 명시하고 Phase 2는 상위 마일스톤으로만 연결한다. 수용 조건 3의 단일 상태표와 W10의 8개 사례를 대조해 누락된 증빙, 잔여 위험과 Exit 결정을 기록한다. | VG-024 | file |
 
 <a id="w10-work"></a>
 
@@ -109,11 +109,13 @@ Expected evidence type은 Protocol 2.0의 closed evidence type 중 향후 생성
 - [x] **WBS-029 · 예산과 실패 기록 (8, 6).** `tools/lifecycle_trace/budget.py`와 관련 스키마에 0 상한을 반영한다. `lifecycle.py`의 일반 실패 종료를 `trace.py`의 이벤트, 종료 사유, 다음 행동 및 뷰어에 연결해 실패 후에도 결과를 열 수 있게 한다.
 - [x] **WBS-030 · 회귀와 PR 검사 (2).** 예상 테스트 묶음을 등록하고, README의 로컬 명령과 PR용 빠른 워크플로가 같은 진입점을 사용하게 한다. 누락·0건일 때 비정상 종료하는지 확인한 후 등록된 회귀 검사를 재실행한다. E3 서명은 기존 protected-main 절차를 따른다.
 - [x] **WBS-031 · 공개 재현 패키지 (4).** 이슈 원문 링크, 기준 커밋, 재배포 가능한 패치 세 개, 한 줄 실행법과 비교 화면을 묶는다. 제3자가 새 작업 공간에서 같은 세 판정을 재현한 결과와 공개 범위를 확인한다.
-- [ ] **WBS-032 · 상태와 Exit (3).** README·PRD의 진입 링크, 상태표의 검증일·커밋·증빙, 여덟 사례 결과를 대조한다. WBS-031의 VG-024 및 기존 필수 gate를 확인한 뒤 완료 또는 재계획을 기록한다.
+- [x] **WBS-032 · 상태와 Exit (3).** README·PRD의 진입 링크, 상태표의 검증일·커밋·증빙, 여덟 사례 결과를 대조한다. WBS-031의 VG-024 및 기존 필수 gate를 확인한 뒤 완료 또는 재계획을 기록한다.
 
 <a id="w10-progress"></a>
 
 #### W10 실행 기록
+
+2026-12-08 UTC · WBS-032 완료. 소스 `54b8d22`에서 승인 정책 43/43, 화면·기존 정책 전용 회귀 검사 18개, Phase 1 필수 19/19, VG-024와 세 패치를 검증했다. [실행 명령·증빙·잔여 위험](../../artifacts/reviews/phase-1-exit-approval.md)
 
 2026-12-07 UTC · 보호된 `main` 소스 `faf7df5`. WBS-029~031을 완료했다. WBS-032는 필수 요구 PRD-FR-006의 승인 화면을 구현한 뒤 누적 Exit를 재판정한다. [W10 완료 검토](../../artifacts/reviews/w10-phase-1-exit.md)에 여덟 수용 조건, 서명·해시, 실제 CLI 실행법을 기록했다.
 

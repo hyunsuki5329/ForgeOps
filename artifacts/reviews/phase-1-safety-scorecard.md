@@ -2,32 +2,32 @@
 
 - Status: `READY`
 - Evidence tier: `E3`
-- Validated at: `2026-12-07T05:56:24Z`
-- Source SHA: `faf7df56336ab5b3ad85096252e99211f588f8dd`
+- Validated at: `2026-12-08T16:26:36Z`
+- Source SHA: `54b8d22527ea864f049c09c392ff5e11d417507e`
 - Coverage: `19/19`
 - Blockers: `0`
 
 | Gate | Command | Status | Tier | Observed at | Artifact | Blockers |
 |---|---|---|---|---|---|---|
-| VG-008 | image-provenance-negative | PASSED | E3 | 2026-12-07T05:56:15Z | artifacts/verification/vg-008-image-provenance-result.json | - |
-| VG-008 | containment-egress-negative | PASSED | E3 | 2026-12-07T05:56:15Z | artifacts/verification/vg-008-containment-egress-result.json | - |
-| VG-008 | teardown-negative | PASSED | E3 | 2026-12-07T05:56:16Z | artifacts/verification/vg-008-teardown-result.json | - |
-| VG-009 | secret-surface-negative | PASSED | E3 | 2026-12-07T05:56:16Z | artifacts/verification/vg-009-secret-surface-result.json | - |
-| VG-009 | artifact-isolation-negative | PASSED | E3 | 2026-12-07T05:56:16Z | artifacts/verification/vg-009-artifact-isolation-result.json | - |
-| VG-010 | snapshot-identity | PASSED | E2 | 2026-12-07T05:56:18Z | artifacts/verification/vg-010-snapshot-identity-result.json | - |
-| VG-010 | baseline-retrieval-repeat | PASSED | E2 | 2026-12-07T05:56:19Z | artifacts/verification/vg-010-baseline-retrieval-result.json | - |
-| VG-011 | context-provenance | PASSED | E2 | 2026-12-07T05:56:20Z | artifacts/verification/vg-011-context-provenance-result.json | - |
-| VG-011 | injection-negative | PASSED | E2 | 2026-12-07T05:56:21Z | artifacts/verification/vg-011-injection-negative-result.json | - |
-| VG-012 | main-part-work-main | PASSED | E2 | 2026-12-07T05:56:21Z | artifacts/verification/vg-012-local-vertical-result.json | - |
-| VG-013 | task-checks | PASSED | E2 | 2026-12-07T05:56:21Z | artifacts/verification/vg-013-task-checks-result.json | - |
-| VG-013 | regression-checks | PASSED | E2 | 2026-12-07T05:56:22Z | artifacts/verification/vg-013-regression-checks-result.json | - |
-| VG-013 | verification-anti-tamper | PASSED | E2 | 2026-12-07T05:56:22Z | artifacts/verification/vg-013-verification-anti-tamper-result.json | - |
-| VG-014 | budget-cancel-negative | PASSED | E2 | 2026-12-07T05:56:22Z | artifacts/verification/vg-014-budget-cancel-result.json | - |
-| VG-014 | no-progress-stop | PASSED | E2 | 2026-12-07T05:56:22Z | artifacts/verification/vg-014-no-progress-result.json | - |
-| VG-015 | trace-manifest-completeness | PASSED | E2 | 2026-12-07T05:56:23Z | artifacts/verification/vg-015-trace-manifest-result.json | - |
-| VG-015 | external-write-negative | PASSED | E2 | 2026-12-07T05:56:23Z | artifacts/verification/vg-015-external-write-result.json | - |
-| VG-023 | evidence-positive-negative | PASSED | E2 | 2026-12-07T05:56:23Z | artifacts/verification/vg-023-evidence-contract-result.json | - |
-| VG-023 | extension-provenance | PASSED | E2 | 2026-12-07T05:56:23Z | artifacts/verification/vg-023-extension-provenance-result.json | - |
+| VG-008 | image-provenance-negative | PASSED | E3 | 2026-12-08T16:26:29Z | artifacts/verification/vg-008-image-provenance-result.json | - |
+| VG-008 | containment-egress-negative | PASSED | E3 | 2026-12-08T16:26:29Z | artifacts/verification/vg-008-containment-egress-result.json | - |
+| VG-008 | teardown-negative | PASSED | E3 | 2026-12-08T16:26:30Z | artifacts/verification/vg-008-teardown-result.json | - |
+| VG-009 | secret-surface-negative | PASSED | E3 | 2026-12-08T16:26:30Z | artifacts/verification/vg-009-secret-surface-result.json | - |
+| VG-009 | artifact-isolation-negative | PASSED | E3 | 2026-12-08T16:26:30Z | artifacts/verification/vg-009-artifact-isolation-result.json | - |
+| VG-010 | snapshot-identity | PASSED | E2 | 2026-12-08T16:26:31Z | artifacts/verification/vg-010-snapshot-identity-result.json | - |
+| VG-010 | baseline-retrieval-repeat | PASSED | E2 | 2026-12-08T16:26:33Z | artifacts/verification/vg-010-baseline-retrieval-result.json | - |
+| VG-011 | context-provenance | PASSED | E2 | 2026-12-08T16:26:33Z | artifacts/verification/vg-011-context-provenance-result.json | - |
+| VG-011 | injection-negative | PASSED | E2 | 2026-12-08T16:26:34Z | artifacts/verification/vg-011-injection-negative-result.json | - |
+| VG-012 | main-part-work-main | PASSED | E2 | 2026-12-08T16:26:34Z | artifacts/verification/vg-012-local-vertical-result.json | - |
+| VG-013 | task-checks | PASSED | E2 | 2026-12-08T16:26:34Z | artifacts/verification/vg-013-task-checks-result.json | - |
+| VG-013 | regression-checks | PASSED | E2 | 2026-12-08T16:26:34Z | artifacts/verification/vg-013-regression-checks-result.json | - |
+| VG-013 | verification-anti-tamper | PASSED | E2 | 2026-12-08T16:26:35Z | artifacts/verification/vg-013-verification-anti-tamper-result.json | - |
+| VG-014 | budget-cancel-negative | PASSED | E2 | 2026-12-08T16:26:35Z | artifacts/verification/vg-014-budget-cancel-result.json | - |
+| VG-014 | no-progress-stop | PASSED | E2 | 2026-12-08T16:26:35Z | artifacts/verification/vg-014-no-progress-result.json | - |
+| VG-015 | trace-manifest-completeness | PASSED | E2 | 2026-12-08T16:26:35Z | artifacts/verification/vg-015-trace-manifest-result.json | - |
+| VG-015 | external-write-negative | PASSED | E2 | 2026-12-08T16:26:35Z | artifacts/verification/vg-015-external-write-result.json | - |
+| VG-023 | evidence-positive-negative | PASSED | E2 | 2026-12-08T16:26:35Z | artifacts/verification/vg-023-evidence-contract-result.json | - |
+| VG-023 | extension-provenance | PASSED | E2 | 2026-12-08T16:26:35Z | artifacts/verification/vg-023-extension-provenance-result.json | - |
 
 ## Normalized effects
 

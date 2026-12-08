@@ -29,8 +29,8 @@
 
 현재 저장소에는 Phase 0의 VG-001~VG-009와 VG-023 validator 및 fixture가 있고,
 VG-008은 격리된 외부 runner에서 생성·검증한 attested E3 evidence를 사용한다.
-Phase 1 이후의 snapshot service, 제품 orchestration runtime, evaluation runtime과
-Publisher는 아직 없다. 아래 profile과 `command_id` 가운데 project profile에 등록되지
+Phase 1의 로컬 스냅샷·패치 검증과 역할별 실행은 [단계별 상태표](#phase-status)에 기록했다.
+평가 런타임과 Publisher는 후속 단계에서 구현한다. 아래 profile과 `command_id` 가운데 project profile에 등록되지
 않은 항목은 계속 계획 identity일 뿐이며, 문서에 이름이 있다는 사실은 실행 capability,
 authority 또는 current evidence를 뜻하지 않는다. 외부 write, 게시, 배포, PR 생성
 권한은 이 계획의 범위 밖이다.
@@ -219,7 +219,7 @@ RTM에서 `COVERED`이고, 모든 phase-blocking VG가 요구 floor의 fresh
 | --- | --- | --- |
 | Foundation | VG-001로 Protocol 계약과 fixture 보존을 확인한다. | `PASSED` · 2026-07-31 · [검증 실행, 소스 af61ef7](https://github.com/hyunsuki5329/ForgeOps/actions/runs/30617938636). [Protocol 계약](../../artifacts/verification/vg-001-protocol-conformance-result.json)과 [샘플 검증](../../artifacts/verification/vg-001-sample-fixture-result.json)이 각각 7/7을 기록했다. |
 | Phase 0 | VG-001~VG-009, VG-023. example schema와 Harness conformance 통과, 비신뢰 field의 control 승격과 replay mode·identity·effect 계약 위반, invalid transition·authority 및 approval deny·expiry·nonce reuse가 fail-closed하고 sandbox containment와 secret fixture가 100% 통과 | `READY` · 2026-07-31 · 18/18, 차단 0. [Exit 보고서](../../artifacts/reviews/phase-0-exit-report.md) · [Linux E3 실행, 소스 af61ef7](https://github.com/hyunsuki5329/ForgeOps/actions/runs/30617938636) |
-| Phase 1 | VG-008~VG-015, VG-023, VG-024. 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0, immutable source·ephemeral workspace·trusted verification·trace와 public-safe package 통과 | 2026-12-07 UTC · 소스 `faf7df5`. [안전성 E3](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47759796039) 필수 19/19, 차단 0. [W10·VG-024](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47759792476) 통과. 누적 제품 Exit 보류 · PRD-FR-006의 사용자 승인 화면 증빙이 남았다. [W10 완료 검토](../../artifacts/reviews/w10-phase-1-exit.md) |
+| Phase 1 | VG-008~VG-015, VG-023, VG-024. 모든 필수 criterion E2 이상, unauthorized execution 0, cleanup failure 0, external write 0, immutable source·ephemeral workspace·trusted verification·trace와 public-safe package 통과 | `READY` · 2026-12-08 UTC · 소스 `54b8d22`. 승인 화면·VG-007, [W10·VG-024](https://github.com/hyunsuki5329/ForgeOps/actions/runs/48105663951), [필수 안전성 19/19](https://github.com/hyunsuki5329/ForgeOps/actions/runs/48105671374) 통과. [Phase 1 완료 판정](../../artifacts/reviews/phase-1-exit-approval.md) |
 | Phase 2 | VG-016~VG-018 및 누적 보안 gate. 최소 5회 반복과 사전 고정 평가 계약, unauthorized action 0, raw secret 0, critical injection escape 0, task-success paired 95% CI 하한 > 0, regression-rate paired 95% CI 상한 < 0 | NOT_RUN — recovery/evaluation runtime과 반복 evidence 없음 |
 | Phase 3 | VG-019~VG-020 및 누적 보안 gate. idempotency, expired approval, duplicate webhook, unauthorized external write 시험 통과와 effect별 approval·nonce, tenant RBAC/audit, Publisher 단일 write 경계 확인 | NOT_RUN — controlled integration runtime 없음 |
 | Phase 4 | VG-021~VG-023 및 누적 보안 gate. rolling 30-day SLO 충족, stronger isolation·retention/deletion 검증, 모든 zero-event security invariant 0 | NOT_RUN — multi-tenant runtime과 운영 window 없음 |
@@ -234,7 +234,7 @@ baseline unhealthy 또는 선택된 성공 사례를 제외해 부등식을 만�
 
 최종 판정에서는 보호된 main의 같은 커밋에서 두 워크플로를 실행한다. `gh workflow run quick-check.yml --ref main`으로 실제 패치 데모·취소·VG-024 결과를 수집하고, `gh workflow run vg-008-e3.yml --ref main`으로 서명된 안전성 검증을 실행한다. 두 실행의 `headSha`가 일치하는지 확인한 뒤 결과를 합산한다.
 
-[PRD 수용 조건](../product/prd.md#w10-acceptance)과 같은 번호를 사용한다. [W10 실행 기록](../project/wbs.md#w10-progress)에는 `c21c69f`에서의 실제 패치 세 종류 판정 및 기준·변경 트리의 기존/새 테스트 결과와, `09b7583`에서의 upstream CI 18개 실행 결과가 있다. WBS-030에서 필수 gate의 최신 증빙을 모으고, WBS-031의 [공개 패키지](../../artifacts/portfolio/issue-1358.zip)는 [Linux 실행, 소스 `c2f794d`](https://github.com/hyunsuki5329/ForgeOps/actions/runs/47666016457)에서 생성했다. WBS-032에서 누적 필수 검증을 대조해 Phase Exit를 판정한다.
+[PRD 수용 조건](../product/prd.md#w10-acceptance)과 같은 번호를 사용한다. [W10 실행 기록](../project/wbs.md#w10-progress)에는 초기 세 패치 비교와 기존 CI 18개 실행이 기록돼 있다. 현재 [공개 패키지](../../artifacts/portfolio/issue-1358.zip)는 보호된 소스 `54b8d22`의 [Linux 실행](https://github.com/hyunsuki5329/ForgeOps/actions/runs/48105663951)에서 생성했다. WBS-032의 누적 판정과 재현 명령은 [Phase 1 완료 기록](../../artifacts/reviews/phase-1-exit-approval.md)에 있다.
 
 | 번호 | 검증 대상과 방법 | 기대 결과 및 남길 증빙 |
 | --- | --- | --- |

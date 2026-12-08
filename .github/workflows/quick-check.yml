@@ -19,6 +19,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/forgeops-venv"
           . "$RUNNER_TEMP/forgeops-venv/bin/activate"
           python -m pip install -r requirements-check.txt
+          FORGEOPS_REVIEW_BROWSER="$(command -v google-chrome)"
+          export FORGEOPS_REVIEW_BROWSER
           python -m tools.check
 
   patch-demo:

@@ -33,6 +33,23 @@ python -m tools.patch_verification show ../run-1
 
 현재 프로필은 표준 라이브러리 `unittest`를 사용합니다. 결과 디렉터리의 `view.html`을 열면 실패한 검사, 정리 결과, 다음 행동과 입력 diff를 볼 수 있습니다. 테스트별 전후 결과는 `result.json`, 이벤트는 `trace.json`, 원본 패치는 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다. 실행 중 Ctrl-C를 누르면 이후 검사를 중단하고 종료 코드 130과 `USER_CANCELLED`를 기록합니다. 이때도 같은 경로에서 마지막 diff, 진행 중이던 검사와 정리 결과를 확인할 수 있습니다.
 
+### 승인 요청 검토
+
+작업을 실행하기 전에 제어 계층에서 받은 요청 JSON을 검토합니다. 요청과 승인에 각각 적힌 후보·작업·대상, 작업 영향, 만료 시각, 정책 결과와 다음 행동을 터미널과 로컬 HTML에서 볼 수 있습니다. 입력 형식은 권한 정책 스키마의 `approval_request`입니다. [승인 요청 스키마](contracts/forgeops-authority-policy/1.0/schema.json)
+
+```sh
+python -m tools.policy_contract.review --request ../request.json --html ../approval.html
+```
+
+직접 시험하려면 아래 예시를 실행하고 `../approval.html`을 엽니다. 요청 대상은 `release/forgeops-v2`, 승인 대상은 `release/forgeops-v1`이므로 거절 사유 `APPROVAL_BINDING_MISMATCH`와 종료 코드 1이 예상됩니다. 출력에는 새 파일 경로를 지정합니다.
+
+```sh
+python -m tools.policy_contract.review --example changed-target --save-record ../decision.json --html ../approval.html
+python -m tools.policy_contract.review --record ../decision.json
+```
+
+`--request`는 현재 시각으로 조건을 확인하며 일회용 승인을 소비하지 않습니다. `--record`는 저장해 둔 검토 시각과 결과를 보여줍니다. 로컬 기록의 SHA-256은 파일 변경을 확인하는 용도입니다. 실제 실행 권한은 실행 시점에 정책과 일회용 승인 저장소가 판정합니다. 종료 코드 0은 조건 일치 또는 기록된 통과, 1은 정책 거절, 2는 입력·출력 오류입니다. 다른 예시로 `accepted`, `denied`, `expired`, `used`가 있습니다.
+
 ## ForgeOps란?
 
 에이전트 기반 개발 자동화에서는 “무엇을 만들 것인가”와 “어떤 권한으로 어떻게 실행할 것인가”를 분리해야 합니다. ForgeOps는 이 경계를 계약으로 고정하고, 승인된 실행과 검증 결과만 신뢰할 수 있는 기록으로 남기도록 설계합니다.

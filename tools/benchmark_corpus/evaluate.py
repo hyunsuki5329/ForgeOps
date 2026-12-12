@@ -1,0 +1,140 @@
+"""Grade guest observations on the operator side. No expected value enters a guest."""
+import json
+import math
+from pathlib import Path
+
+from .corpus import digest, evaluator_identity
+from tools.snapshot_context.model import sha256_bytes
+from .wasi import GUEST, MAX_SOURCE_BYTES
+
+
+def matches(function, case, actual):
+    expected = case["expected"]
+    if case.get("comparison") == "prefix":
+        return isinstance(actual, list) and actual[:len(expected)] == expected
+    if function == "sqrt":
+        try:
+            return (type(actual) in (int, float) and math.isfinite(actual)
+                    and abs(actual - expected) <= case["args"][-1])
+        except OverflowError:
+            return False
+    # Upstream uses Python equality, including numerical equality across ints and
+    # floats. JSON's boolean type must still be preserved for predicate outputs.
+    if type(actual) is bool or type(expected) is bool:
+        return type(actual) is type(expected) and actual == expected
+    return actual == expected
+
+
+def check(runtime, source, function, case):
+    observed = runtime.observe(source, function, case["args"])
+    if observed["state"] == "RETURN":
+        return "PASS" if matches(function, case, observed["value"]) else "FAIL"
+    if observed["state"] not in {"ERROR", "LIMIT", "INFRA_FAILURE"}:
+        raise ValueError("unexpected runtime result")
+    return observed["state"]
+
+
+class PodmanRuntime:
+    """Linux alternative using the repository's pinned rootless Podman profile."""
+    def __init__(self):
+        from tools.patch_verification.container import IMAGE
+        self.profile = {"id": "quixbugs-rootless-podman-v1", "image": IMAGE,
+                        "worker_profile": "python-unittest", "wall_seconds": 90}
+        self.verified_baselines = set()
+
+    def observe(self, source, function, args):
+        from tools.patch_verification.container import execute_worker
+        from tools.patch_verification.workspace import SourceFile
+
+        if len(source) > MAX_SOURCE_BYTES:
+            return {"state": "LIMIT"}
+        try:
+            request = repr((source.decode("utf-8"), function, args))
+        except UnicodeError:
+            return {"state": "ERROR"}
+        result = execute_worker(
+            {"solution.py": SourceFile(source, False)}, "python-unittest",
+            GUEST.read_text(encoding="utf-8"), [request],
+        )
+        if result["cleanup"] != "REMOVED":
+            return {"state": "INFRA_FAILURE"}
+        if result["reason"] == "CHECK_TIMEOUT":
+            return {"state": "LIMIT"}
+        if result["reason"] == "TEST_EXECUTION_UNAVAILABLE":
+            return {"state": "ERROR"}
+        if result["reason"] != "CHECK_EXECUTED":
+            return {"state": "INFRA_FAILURE"}
+        record = result.get("payload")
+        if isinstance(record, dict) and set(record) == {"state", "value"} and record["state"] == "RETURN":
+            return record
+        return {"state": "ERROR"}
+
+
+def load_manifest(root):
+    manifest = json.loads((root / "corpus.json").read_bytes())
+    content = {k: v for k, v in manifest.items() if k != "dataset_sha256"}
+    if digest(content) != manifest["dataset_sha256"]:
+        raise ValueError("dataset hash mismatch")
+    if manifest["evaluator_sha256"] != digest(evaluator_identity()):
+        raise ValueError("evaluator hash mismatch")
+    return manifest
+
+
+def load_oracle(root, task):
+    oracle_bytes = (root / task["oracle_path"]).read_bytes()
+    if sha256_bytes(oracle_bytes) != task["oracle_sha256"]:
+        raise ValueError("oracle hash mismatch")
+    return json.loads(oracle_bytes)
+
+
+def audit_corpus(root, expected_digest=None):
+    root = Path(root)
+    manifest = load_manifest(root)
+    if expected_digest is not None and manifest["dataset_sha256"] != expected_digest:
+        raise ValueError("dataset does not match pinned digest")
+    for task in manifest["tasks"]:
+        load_oracle(root, task)
+        problem = (root / task["input_path"]).read_bytes()
+        if sha256_bytes(problem) != task["problem_sha256"]:
+            raise ValueError("visible problem hash mismatch")
+        workspace = root / task["workspace"]
+        if {f.name for f in workspace.iterdir()} != {"solution.py", "LICENSE"}:
+            raise ValueError("workspace inventory mismatch")
+        files = {f.name: sha256_bytes(f.read_bytes()) for f in workspace.iterdir()}
+        if digest(files) != task["snapshot_sha256"]:
+            raise ValueError("snapshot hash mismatch")
+    return {"dataset_sha256": manifest["dataset_sha256"], "verified_tasks": len(manifest["tasks"])}
+
+
+def evaluate_candidate(corpus_dir, task_id, source, runtime):
+    """Return deterministic operator metrics; never send this record to a model."""
+    root = Path(corpus_dir)
+    manifest = load_manifest(root)
+    task = next(task for task in manifest["tasks"] if task["task_id"] == task_id)
+    oracle = load_oracle(root, task)
+    baseline_error = False
+    # The frozen observations are WASI-specific. A different backend must
+    # reproduce the original pass set and the originally failing hidden cases.
+    if isinstance(runtime, PodmanRuntime):
+        key = (manifest["dataset_sha256"], task_id)
+        if key not in runtime.verified_baselines:
+            original = (root / task["workspace"] / "solution.py").read_bytes()
+            healthy = [check(runtime, original, task["function"], c) for c in oracle["regression"]]
+            failing = [check(runtime, original, task["function"], c) for c in oracle["hidden"]]
+            baseline_error = (any(v != "PASS" for v in healthy)
+                              or any(v in {"PASS", "INFRA_FAILURE"} for v in failing))
+            if not baseline_error:
+                runtime.verified_baselines.add(key)
+    groups = {}
+    for group in ("visible", "regression", "hidden"):
+        groups[group] = {c["id"]: ("INFRA_FAILURE" if baseline_error else
+                                   check(runtime, source, oracle["function"], c)) for c in oracle[group]}
+    outcomes = [result for group in groups.values() for result in group.values()]
+    infra = "INFRA_FAILURE" in outcomes
+    return {"task_id": task_id, "status": "INFRA_FAILURE" if infra else "EVALUATED",
+            "task_success": None if infra else all(result == "PASS" for result in outcomes),
+            "baseline_passed": len(groups["regression"]),
+            "regressed": None if infra else sum(r != "PASS" for r in groups["regression"].values()),
+            "checks": groups, "profile_sha256": digest(runtime.profile),
+            "candidate_sha256": sha256_bytes(source), "oracle_sha256": task["oracle_sha256"]}
+

@@ -102,6 +102,7 @@ def collect_items(send, alias, folder, collection_hash, packet):
 
 def submit(args):
     freeze_hash, frozen, packet = inputs(args)
+    require(frozen["secondary_model"] is None, "secondary judge was frozen as a model")
     ballot = read(args.ballot)
     fields(ballot, ("reviewer", "independent", "packet_sha256", "rubric_sha256", "ratings"))
     nonempty(ballot["reviewer"])

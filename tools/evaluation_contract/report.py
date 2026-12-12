@@ -16,6 +16,7 @@ def load_collection(folder, expected, frozen, packet):
     source = header["source"]
     role = expected["role"]
     if role == "secondary" and source.get("kind") == "human_attestation":
+        require(frozen["secondary_model"] is None, "secondary judge was frozen as a model")
         fields(source, ("kind", "reviewer", "independent", "ballot_sha256"))
         require(source["independent"] is True and source["reviewer"]
                 and re.fullmatch("[a-f0-9]{64}", source["ballot_sha256"]), "invalid human attestation")

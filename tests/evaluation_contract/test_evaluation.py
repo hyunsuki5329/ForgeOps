@@ -60,9 +60,13 @@ def make_samples(n=12):
              "facts": ["acceptance_checks_linked"], "human": None} for i in range(n)]
 
 
-def prepare(paths, samples):
+def prepare(paths, samples, *, human=False):
     tmp = paths[0]
-    ok(*freeze_args(paths))
+    args = list(freeze_args(paths))
+    if human:
+        start = args.index("--secondary-model")
+        del args[start:start + 4]
+    ok(*args)
     put(tmp / "raw.json", {"samples": samples})
     return ("prepare", "--freeze", tmp / "freeze.json", "--observations", tmp / "raw.json",
             "--out", tmp / "study")
@@ -145,9 +149,10 @@ def test_weighted_kappa_uses_linearly_weighted_pairs_and_fails_closed():
     assert agreement(ratings, {0: ratings[2], 1: ratings[1], 2: ratings[0]})["status"] == "FAILED"
 
 
-def test_human_blind_submission_is_bound_to_packet_and_immutable(paths):
+@pytest.mark.parametrize("human", [False, True])
+def test_human_blind_submission_is_bound_to_packet_and_immutable(paths, human):
     tmp = paths[0]
-    ok(*prepare(paths, make_samples(6)))
+    ok(*prepare(paths, make_samples(6), human=human))
     packet = tmp / "study/secondary.json"
     ratings = {x["id"]: {d: 3 for d in DIMS} for x in get(packet)["items"]}
     ballot = {"reviewer": "test-reviewer", "independent": True,
@@ -157,6 +162,10 @@ def test_human_blind_submission_is_bound_to_packet_and_immutable(paths):
     src = put(tmp / "ballot.json", ballot)
     args = ("submit", "--freeze", tmp / "freeze.json", "--packet", packet,
             "--ballot", src, "--out", tmp / "b")
+    if not human:
+        assert call(*args).returncode == 2
+        assert not (tmp / "b").exists()
+        return
     ok(*args)
     assert call(*args).returncode != 0
     for key, invalid in (("independent", False), ("packet_sha256", "0"*64), ("ratings", {})):
@@ -250,7 +259,7 @@ def test_runner_sibling_runtime_drift_is_blocked_before_inference(paths):
 
 def test_blind_human_ballot_cannot_substitute_different_rubric(paths):
     tmp = paths[0]
-    ok(*prepare(paths, make_samples(3)))
+    ok(*prepare(paths, make_samples(3), human=True))
     packet = tmp / "study/secondary.json"
     ballot = {"reviewer": "independent-reviewer", "independent": True,
               "packet_sha256": hashlib.sha256(packet.read_bytes()).hexdigest(),

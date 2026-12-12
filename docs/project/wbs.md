@@ -173,6 +173,14 @@ WBS-031 공개 패키지 · [Linux 실행 `c2f794d`](https://github.com/hyunsuki
 
 ### WBS-033 개발 및 검증 순서
 
+복구 기능은 [PR #39](https://github.com/hyunsuki5329/ForgeOps/pull/39)의 `4f209f4e8e5778046ac04d560147db6fc2910fe2`에서 검증했다. [Linux 실행 기록](https://github.com/hyunsuki5329/ForgeOps/actions/runs/48986774347)에서 `python -m tools.check`와 아래 3건이 통과했다. 실제 검사 실패와 취소, 고정된 로컬 응답으로 한 차례 수정한 뒤 독립 검사와 정리까지 확인했다. 모델의 개선 효과는 반복 실험에서 판정한다.
+
+```sh
+FORGEOPS_LINUX_PATCH_TESTS=1 python3 -m unittest discover -v -s tests/patch_verification -p 'test_linux_*.py'
+```
+
+평가와 통계의 실행 절차는 [독립 심사](../../tools/evaluation_contract/README.md)와 [사전 등록 및 분석](../../tools/benchmark/README.md)에 있다. `python -m pytest -q tests/evaluation_contract tests/benchmark`는 심사자 교체, 같은 구현 간 비교, 외부 고정값 누락, 미래 관측과 0 경계를 검사한다. VG-017과 VG-018의 E3 판정에는 실제 관측과 사전 등록 기록이 필요하다.
+
 | 작업 | 제품 진입점과 재현 | 완료 증빙 |
 | --- | --- | --- |
 | 실패 분류 | 같은 결함과 서로 다른 결함을 실행해 `result.json`의 진단을 비교한다. | VG-016에서 환경·의존성·테스트·구현·정책을 구분한다. 근거가 부족하면 원인을 미확정으로 남긴다. 기준 트리·검사 기록·마지막 diff·이전 시도를 연결한다. |

@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 
 
 REQUIRED_GROUPS = (
+    "benchmark", "evaluation_contract",
     "contract_bridge", "evidence_contract", "foundation_conformance",
     "interface_contract", "lifecycle_trace", "local_vertical", "patch_verification",
     "phase_exit", "phase1_safety", "policy_contract", "replay_contract",

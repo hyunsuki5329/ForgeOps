@@ -167,9 +167,18 @@ WBS-031 공개 패키지 · [Linux 실행 `c2f794d`](https://github.com/hyunsuki
 
 | ID | Phase | Week | Status | person-day | Predecessor | PRD IDs | Exit | VG IDs | Expected evidence type |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| WBS-033 | Phase 2 | N/A (상위 마일스톤) | WBS_NOT_STARTED | N/A (상위 마일스톤) | WBS-032 | PRD-FR-014, PRD-FR-015, PRD-FR-016, PRD-FR-017, PRD-FR-025, PRD-NFR-001, PRD-NFR-005, PRD-NFR-008, PRD-NFR-010 | bounded repair and benchmark go/no-go | VG-016, VG-017, VG-018 | test, runtime |
+| WBS-033 | Phase 2 | N/A (상위 마일스톤) | WBS_IN_PROGRESS | N/A (상위 마일스톤) | WBS-032 | PRD-FR-014, PRD-FR-015, PRD-FR-016, PRD-FR-017, PRD-FR-025, PRD-NFR-001, PRD-NFR-005, PRD-NFR-008, PRD-NFR-010 | bounded repair and benchmark go/no-go | VG-016, VG-017, VG-018 | test, runtime |
 | WBS-034 | Phase 3 | N/A (상위 마일스톤) | WBS_NOT_STARTED | N/A (상위 마일스톤) | WBS-033 | PRD-FR-018, PRD-FR-019, PRD-FR-020, PRD-FR-021, PRD-NFR-002, PRD-NFR-004, PRD-NFR-005, PRD-NFR-006, PRD-NFR-012 | controlled GitHub integration, RBAC, audit, dedup gates | VG-019, VG-020 | test, runtime, approval |
 | WBS-035 | Phase 4 | N/A (상위 마일스톤) | WBS_NOT_STARTED | N/A (상위 마일스톤) | WBS-034 | PRD-FR-022, PRD-FR-023, PRD-FR-024, PRD-FR-025, PRD-NFR-003, PRD-NFR-004, PRD-NFR-006, PRD-NFR-007, PRD-NFR-009, PRD-NFR-010, PRD-NFR-011, PRD-NFR-012 | rolling SLO, zero security violations, plugin maturity | VG-021, VG-022, VG-023 | test, runtime |
+
+### WBS-033 개발 및 검증 순서
+
+| 작업 | 제품 진입점과 재현 | 완료 증빙 |
+| --- | --- | --- |
+| 실패 분류 | 같은 결함과 서로 다른 결함을 실행해 `result.json`의 진단을 비교한다. | VG-016에서 환경·의존성·테스트·구현·정책을 구분한다. 근거가 부족하면 원인을 미확정으로 남긴다. 기준 트리·검사 기록·마지막 diff·이전 시도를 연결한다. |
+| 제한된 재시도 | `recover`에서 초기 실패, 수정 후 통과, 같은 실패의 반복, 예산 0과 취소를 재현한다. | 바뀐 diff와 가설을 새 후보로 검증한다. 이미 시도한 트리·진전 없음·정책 차단·환경 실패에서 다음 검사를 중단한다. 각 시도의 원본 보존과 실제 검사 횟수를 확인한다. |
+| 평가 계약 | 모델·평가 프롬프트·루브릭·입력을 고정하고 비교군을 숨겨 독립 판정한다. | VG-017에서 실행 및 정책 결과의 우선순위, 20% 이상 이중 판정과 일치도를 확인한다. |
+| 반복 실험 | 동일한 모델·가시 입력·도구·격리 환경·예산에서 단순 에이전트와 전체 구성을 비교한다. | VG-018에서 표본수와 분할을 사전 고정한다. 구현별 사례마다 5회 이상 실행하고 실패와 미관측을 보존한다. 두 대응 신뢰구간과 안전성 기준으로 판정한다. |
 
 ## 6. Critical path
 

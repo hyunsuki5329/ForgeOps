@@ -10,6 +10,7 @@ import tempfile
 from typing import Iterator, Sequence
 
 from tools.snapshot_context.model import SnapshotError, canonical_relative_path
+from .deadline import remaining_timeout
 from .model import PatchVerificationError, canonical_resource_ref, sha256_bytes
 
 
@@ -37,7 +38,7 @@ def _git(directory: Path, *args: str, data: bytes = b"") -> subprocess.Completed
                GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="", LC_ALL="C")
     try:
         return subprocess.run(["git", "--no-replace-objects", "-C", str(directory), *args],
-                              input=data, capture_output=True, env=env, timeout=30)
+                              input=data, capture_output=True, env=env, timeout=remaining_timeout("git", 30))
     except (OSError, subprocess.TimeoutExpired) as error:
         raise LocalPatchError("GIT_UNAVAILABLE") from error
 
@@ -47,6 +48,15 @@ def _read(directory: Path, *args: str) -> bytes:
     if result.returncode:
         raise LocalPatchError("GIT_INPUT_UNAVAILABLE")
     return result.stdout
+
+
+def source_directories(repo):
+    protected = {repo.resolve()}
+    for flag in ("--show-toplevel", "--absolute-git-dir", "--git-common-dir"):
+        found = _git(repo, "rev-parse", "--path-format=absolute", flag)
+        if not found.returncode:
+            protected.add(Path(os.fsdecode(found.stdout.rstrip(b"\r\n"))).resolve())
+    return protected
 
 
 def _resource(value: str) -> str:

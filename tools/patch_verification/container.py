@@ -10,6 +10,8 @@ import tarfile
 import tempfile
 import uuid
 
+from .deadline import remaining_timeout, work_deadline
+
 
 IMAGE = "ghcr.io/hyunsuki5329/forgeops-e3@sha256:48f1f12f5856955b6015529977154ddfb481f1778dd2992ab79d9bd625ce8680"
 WORKER = Path(__file__).with_name("unittest_worker.py")
@@ -26,7 +28,7 @@ def _command(*args, data=None, timeout=30, **options):
     permitted = ("PATH", "HOME", "LANG", "USER", "LOGNAME", "XDG_RUNTIME_DIR",
                  "DBUS_SESSION_BUS_ADDRESS", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP")
     env = {key: os.environ[key] for key in permitted if key in os.environ}
-    return subprocess.run(["podman", *args], input=data, timeout=timeout, env=env,
+    return subprocess.run(["podman", *args], input=data, timeout=remaining_timeout("podman", timeout), env=env,
                           stderr=subprocess.DEVNULL, **options)
 
 
@@ -41,6 +43,7 @@ def _archive(files):
     return payload.getvalue()
 
 
+@work_deadline(None)
 def _remove(name):
     try:
         _command("rm", "--force", name, stdout=subprocess.DEVNULL)

@@ -13,6 +13,9 @@ COMMIT = "4257f44b0ff1181dedaedee6a447e133219fcebf"
 LICENSE_SHA256 = "3bb03003929be645f6557a66fcb9820f527df7ce2b51b491405d233cb191d517"
 HERE = Path(__file__).resolve().parent
 FROZEN = HERE / "baseline.json"
+PRODUCT_SCHEMA = HERE.parents[1] / "contracts/product-task-contract/1.0/schema.json"
+PRODUCT_SCHEMA_SHA256 = "25056ed672952c95ccd4e1f944dd884a9de5a9886c6cd3b3a2b87ab2a6d8c9e4"
+CHECK_GROUPS = ("visible", "regression", "hidden")
 UPSTREAM_SKIPS = {("knapsack", 10), ("levenshtein", 4)}
 # Additional behavioral cases for healthy-before checks, declared before trials.
 # Used only when upstream supplies no passing regression. Each must also pass the
@@ -109,6 +112,13 @@ def partition(rows, baseline):
     return example, passed, failed
 
 
+def baseline_pass_ids(oracle):
+    # The public example can be a healthy-before row. Ignore unused calibration
+    # probes and upstream exclusions by iterating only the graded partition.
+    return {row["id"] for group in CHECK_GROUPS for row in oracle[group]
+            if oracle["baseline_observations"][row["id"]]["original"] == "PASS"}
+
+
 def calibrate(checkout, runtime):
     from .evaluate import check
 
@@ -142,7 +152,44 @@ def evaluator_identity():
         "source_hashes": {name: sha256_bytes((HERE / name).read_bytes().replace(b"\r\n", b"\n"))
                           for name in names},
         "wasi_profile": WASI_PROFILE,
+        "product_schema_sha256": PRODUCT_SCHEMA_SHA256,
     }
+
+
+def product_contract(problem):
+    task_id = problem["task_id"]
+    return {
+        "schema_id": "forgeops.task-contract", "schema_version": "1.0",
+        "artifact_id": f"task_contract:{task_id}:v1", "artifact_version": 1, "task_id": task_id,
+        "repository": {"id": "jkoppel/QuixBugs", "snapshot_commit": COMMIT, "target_branch": "master"},
+        "intent": {"type": "bug_fix", "summary": problem["title"]},
+        "acceptance_criteria": [
+            {"id": "behavior", "description": problem["specification"], "verification": "task_checks"},
+            {"id": "preservation", "description": "Preserve all behaviors passing before repair.",
+             "verification": "regression_checks"},
+        ],
+        "constraints": [problem["instruction"], "Change only solution.py."],
+        "verification_policy": {
+            "profile_id": "quixbugs-visible-and-operator/1", "baseline_command_ids": ["calibrate"],
+            "required_command_ids": ["evaluate"], "require_new_regression_test": False,
+        },
+        "risk": {"initial_level": "low", "reasons": ["T0 public algorithm in an isolated workspace."]},
+        "budget": {"max_repair_attempts": 2, "max_tool_calls": 12, "max_shell_commands": 6,
+                   "max_runtime_seconds": 360, "max_model_cost_usd": 0},
+        "approval_policy": {"plan": "not_required", "dependency_change": "required",
+                            "remote_push": "required", "pr_draft": "required",
+                            "merge_or_deploy": "never_without_explicit_high_risk_approval"},
+    }
+
+
+def validate_contract(contract):
+    from jsonschema import Draft202012Validator
+
+    schema = PRODUCT_SCHEMA.read_bytes()
+    if sha256_bytes(schema) != PRODUCT_SCHEMA_SHA256:
+        raise ValueError("product contract schema hash mismatch")
+    if not Draft202012Validator(json.loads(schema)).is_valid(contract):
+        raise ValueError("invalid product task contract")
 
 
 def build_task(root, upstream, name, split, observations, license_data):
@@ -198,19 +245,22 @@ def build_task(root, upstream, name, split, observations, license_data):
               "baseline_observations": observations, "visible": [example] if example else [],
               "regression": healthy, "hidden": hidden, "excluded_upstream_rows": skipped}
     write_json(root / oracle_path, oracle)
-    contract = {"schema_version": 1, "task_type": "python-library-repair", "function": name,
-                "target": "solution.py", "specification": specification, "language": "python"}
+    contract_path = f"operator/contracts/{task_id}.json"
+    contract = product_contract(problem)
+    validate_contract(contract)
+    write_json(root / contract_path, contract)
     return {
         "task_id": task_id, "function": name, "split": split, "task_type": "python-library-repair",
         "risk": "T0", "input_path": problem_path, "workspace": workspace, "oracle_path": oracle_path,
-        "problem_sha256": digest(problem), "oracle_sha256": digest(oracle), "contract_sha256": digest(contract),
+        "problem_sha256": digest(problem), "oracle_sha256": digest(oracle),
+        "contract_path": contract_path, "contract_sha256": digest(contract),
         "snapshot_sha256": digest({"LICENSE": sha256_bytes(license_data), "solution.py": sha256_bytes(source)}),
         "provenance": {"upstream_source_path": f"python_programs/{name}.py",
                        "upstream_source_sha256": sha256_bytes(original),
                        "upstream_cases_path": f"json_testcases/{name}.json",
                        "upstream_cases_sha256": sha256_bytes(raw_cases)},
         "counts": {"upstream": len(rows), "excluded_upstream": len(skipped), "public": int(example is not None),
-                   "regression": len(healthy), "hidden": len(hidden),
+                   "regression": len(healthy), "hidden": len(hidden), "baseline_passed": len(baseline_pass_ids(oracle)),
                    "supplemental_regression": sum(r["origin"] != "upstream" for r in healthy)},
     }
 

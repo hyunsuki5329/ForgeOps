@@ -88,6 +88,11 @@ class MaterializationTests(unittest.TestCase):
             self.assertEqual(manifest, corpus.materialize(checkout, second))
             self.assertEqual(31, evaluate.audit_corpus(first, manifest["dataset_sha256"])["verified_tasks"])
             self.assertEqual(9, len(manifest["excluded_tasks"]))
+            self.assertEqual(73, sum(t["counts"]["regression"] for t in manifest["tasks"]))
+            self.assertEqual(76, sum(t["counts"]["baseline_passed"] for t in manifest["tasks"]))
+            self.assertEqual({"is_valid_parenthesization", "next_palindrome", "quicksort"},
+                             {t["function"] for t in manifest["tasks"]
+                              if t["counts"]["baseline_passed"] == t["counts"]["regression"] + 1})
             for task in manifest["tasks"]:
                 problem = json.loads((first / task["input_path"]).read_bytes())
                 oracle = json.loads((first / task["oracle_path"]).read_bytes())

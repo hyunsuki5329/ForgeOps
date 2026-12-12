@@ -1,0 +1,36 @@
+"""Runs only inside the guest. Protocol contains one input and no expected output."""
+import sys
+from _json import encode_basestring_ascii
+
+
+def encode(value):
+    # Only the corpus' JSON return types cross the observation boundary.
+    if value is None:
+        return "null"
+    if type(value) is bool:
+        return "true" if value else "false"
+    if type(value) in (float, int):
+        return repr(value)
+    if type(value) is str:
+        return encode_basestring_ascii(value)
+    if type(value) in (list, tuple):
+        return "[" + ",".join(encode(item) for item in value) + "]"
+    raise TypeError("unsupported return type")
+
+source, function, args = eval(sys.argv[1], {"__builtins__": {}})
+try:
+    namespace = {"__name__": "solution"}
+    exec(compile(source, "solution.py", "exec"), namespace)
+    value = namespace[function](*args)
+    if function in {"flatten", "kheapsort"}:
+        value = list(value)
+    # Upstream's hanoi test converts each expected move to a tuple.
+    if function == "hanoi" and not (
+        isinstance(value, list) and all(isinstance(move, tuple) for move in value)
+    ):
+        raise TypeError("move type")
+    record = '{"state":"RETURN","value":' + encode(value) + '}'
+except BaseException:
+    record = '{"state":"ERROR"}'
+print(record)
+

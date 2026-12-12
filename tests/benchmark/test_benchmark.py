@@ -58,7 +58,9 @@ class BenchmarkCLI(unittest.TestCase):
     def lock(self):
         run = self.freeze()
         self.assertEqual(run.returncode, 0, run.stderr)
-        return json.loads(self.lock_path.read_text(encoding="utf-8"))
+        lock = json.loads(self.lock_path.read_text(encoding="utf-8"))
+        self.pinned_digest = lock["lock_sha256"]
+        return lock
 
     def rows(self, lock):
         when = datetime.fromisoformat(lock["frozen_at"]) + timedelta(microseconds=1)
@@ -82,7 +84,17 @@ class BenchmarkCLI(unittest.TestCase):
         path = self.tmp / "rows.jsonl"
         path.write_text("\n".join(json.dumps(row) for row in rows), encoding="utf-8")
         return self.cli("analyze", "--lock", self.lock_path, "--observations", path,
-                        "--out", self.result_path)
+                        "--expected-lock-sha256", self.pinned_digest, "--out", self.result_path)
+
+    def test_analysis_needs_external_registration(self):
+        rows = self.rows(self.lock())
+        path = self.tmp / "ledger.jsonl"
+        path.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+        result = self.cli("analyze", "--lock", self.lock_path, "--observations", path,
+                          "--out", self.result_path)
+        self.assertEqual(2, result.returncode)
+        self.pinned_digest = "0" * 64
+        self.assertEqual(2, self.analyze(rows).returncode)
 
     def report(self, rows, expected_code=0):
         run = self.analyze(rows)
@@ -106,6 +118,7 @@ class BenchmarkCLI(unittest.TestCase):
     def test_preregistration_rejects_invalid_or_posthoc_designs(self):
         original = self.plan
         changes = [
+            lambda p: p["variants"]["tool_only"].update(sha256=p["variants"]["full"]["sha256"]),
             lambda p: p.update(repeat_seeds=[1, 2, 3, 4]),
             lambda p: p.update(repeat_seeds=[1, 2, 3, 4, 4]),
             lambda p: p["cases"][0].update(id="1"),
@@ -214,6 +227,7 @@ class BenchmarkCLI(unittest.TestCase):
         lock = self.lock()
         rows = self.rows(lock)
         for changes in ({"observed_at": "2000-01-01T00:00:00Z"}, {"seed": 999},
+                        {"observed_at": "2099-01-01T00:00:00Z"},
                         {"variant": "other"}, {"lock_sha256": "0" * 64},
                         {"task_success": True, "regressed": 1}, {"baseline_passed": True},
                         {"security": {}}, {"evidence_sha256": rows[1]["evidence_sha256"]}):

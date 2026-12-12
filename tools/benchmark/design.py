@@ -134,6 +134,8 @@ def validate_plan(plan):
             and set(variants) <= {*ARMS, "one_shot", "verify_only"}, "invalid variant set")
     for key, variant in variants.items():
         identity(variant, key)
+    require(len({v["sha256"] for v in variants.values()}) == len(variants),
+            "each arm requires a distinct implementation identity")
     seeds = plan["repeat_seeds"]
     require(isinstance(seeds, list) and len(seeds) >= 5 and all(nonnegative_int(s) for s in seeds)
             and len(set(seeds)) == len(seeds), "supply at least five distinct repeat seeds")
@@ -148,12 +150,12 @@ def freeze(plan):
     return dict(lock, lock_sha256=checksum(lock))
 
 
-def check_lock(lock, expected_digest=None):
+def check_lock(lock, expected_digest):
     require(isinstance(lock, dict) and lock.get("schema_version") == LOCK_VERSION,
             "unsupported lock format")
     require(lock.get("lock_sha256") == checksum({k: v for k, v in lock.items() if k != "lock_sha256"}),
             "lock digest mismatch")
-    require(expected_digest is None or expected_digest == lock["lock_sha256"],
+    require(expected_digest == lock["lock_sha256"],
             "lock differs from externally pinned digest")
-    timestamp(lock["frozen_at"])
+    require(timestamp(lock["frozen_at"]) <= datetime.now(timezone.utc), "future registration")
     require(lock["design"] == validate_plan(lock["plan"]), "locked design differs from plan")

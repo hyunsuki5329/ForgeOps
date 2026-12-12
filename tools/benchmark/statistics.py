@@ -3,6 +3,7 @@
 import math
 import random
 from collections import Counter, defaultdict
+from datetime import datetime, timezone
 from fractions import Fraction
 
 from .design import (ARMS, ENDPOINTS, STRATA, check_lock, nonempty, nonnegative_int,
@@ -16,6 +17,7 @@ def index_observations(lock, observations):
     plan = lock["plan"]
     ids = {c["id"] for c in plan["cases"]}
     frozen_at = timestamp(lock["frozen_at"])
+    analyzed_at = datetime.now(timezone.utc)
     indexed, receipts = {}, set()
     for line, row in enumerate(observations, 1):
         require(isinstance(row, dict), f"row {line}: object expected")
@@ -24,7 +26,8 @@ def index_observations(lock, observations):
         require(case in ids and arm in plan["variants"] and nonnegative_int(seed)
                 and seed in plan["repeat_seeds"], f"row {line}: unscheduled slot")
         require(row["lock_sha256"] == lock["lock_sha256"], f"{key}: registration mismatch")
-        require(timestamp(row["observed_at"]) >= frozen_at, f"{key}: observation before freeze")
+        require(frozen_at <= timestamp(row["observed_at"]) <= analyzed_at,
+                f"{key}: observation outside the registered time window")
         require(key not in indexed, f"{key}: duplicate observation")
         receipt = row["evidence_sha256"]
         require(sha256(receipt) and receipt not in receipts, f"{key}: invalid or reused receipt")
@@ -128,7 +131,7 @@ def bootstrap(cases, planning):
     return results
 
 
-def analyze(lock, observations, expected_digest=None):
+def analyze(lock, observations, expected_digest):
     check_lock(lock, expected_digest)
     plan = lock["plan"]
     indexed = index_observations(lock, observations)

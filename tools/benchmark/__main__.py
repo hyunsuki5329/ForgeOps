@@ -50,7 +50,7 @@ def main():
     stats = subs.add_parser("analyze", help="analyze the preregistered schedule")
     stats.add_argument("--lock", type=Path, required=True)
     stats.add_argument("--observations", type=Path, required=True)
-    stats.add_argument("--expected-lock-sha256")
+    stats.add_argument("--expected-lock-sha256", required=True)
     stats.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
     try:

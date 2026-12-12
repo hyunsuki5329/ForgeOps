@@ -3,7 +3,6 @@
 import argparse
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
 import sys
 import tempfile
@@ -13,7 +12,8 @@ from tools.lifecycle_trace.budget import BudgetController, BudgetLimits
 from tools.lifecycle_trace.lifecycle import LifecycleRun
 from tools.lifecycle_trace.model import LifecycleError, atomic_write_bytes, atomic_write_json
 from .container import IMAGE, PROFILES, run_suite
-from .local_diff import LocalPatchError, _git, prepare_patch
+from .diagnosis import diagnose
+from .local_diff import LocalPatchError, prepare_patch, source_directories
 from .model import sha256_bytes
 from .oracle import MAX_POLICY_BYTES, Oracle
 from .report import write_view
@@ -111,31 +111,22 @@ def _checks(inputs, test_dir, report, lifecycle, profile="python-unittest", orac
 def _oracle(repo, path, inputs):
     if path is None:
         return Oracle(inputs.oracle_policy) if inputs.oracle_policy is not None else None
-    if any(path.resolve().is_relative_to(root) for root in _source_directories(repo)):
+    if any(path.resolve().is_relative_to(root) for root in source_directories(repo)):
         raise LocalPatchError("ORACLE_MUST_BE_OUTSIDE_WORKTREE")
     with path.open("rb") as handle:
         return Oracle(handle.read(MAX_POLICY_BYTES + 1))
 
 
-def _source_directories(repo):
-    protected = {repo.resolve()}
-    for flag in ("--show-toplevel", "--absolute-git-dir", "--git-common-dir"):
-        found = _git(repo, "rev-parse", "--path-format=absolute", flag)
-        if not found.returncode:
-            protected.add(Path(os.fsdecode(found.stdout.rstrip(b"\r\n"))).resolve())
-    return protected
-
-
 def _output_directory(repo, output):
     destination = output.resolve()
-    if any(destination.is_relative_to(root) for root in _source_directories(repo)):
+    if any(destination.is_relative_to(root) for root in source_directories(repo)):
         raise LocalPatchError("OUTPUT_INSIDE_SOURCE")
     destination.mkdir(mode=0o700, exist_ok=False)
     return destination
 
 
-def verify(args):
-    limits = BudgetLimits(600000, 1, 8, 6, args.max_repairs, args.max_cost_microunits)
+def verify(args, *, limits=None):
+    limits = limits or BudgetLimits(600000, 1, 8, 6, args.max_repairs, args.max_cost_microunits)
     budget = BudgetController(limits, clock_ms=lambda: time.monotonic_ns() // 1_000_000)
     lifecycle = LifecycleRun(budget)
     destination = _output_directory(args.repo, args.output)
@@ -197,6 +188,8 @@ def verify(args):
     report.update(next_action=NEXT[report["status"]], budget=budget.snapshot(), paid_calls=0,
                   finished_at=datetime.now(timezone.utc).isoformat())
     write_view(destination, report)
+    if report["status"] != "PASSED":
+        report["diagnosis"] = diagnose(report)
     atomic_write_json(destination / "result.json", report)
     print(f"{report['status']} {report['reason']}  {destination / 'result.json'}")
     return {"PASSED": 0, "FAILED": 1, "POLICY_BLOCKED": 1, "CANCELLED": 130}.get(report["status"], 2)
@@ -205,7 +198,7 @@ def verify(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     verbs = parser.add_subparsers(dest="command", required=True)
-    run = verbs.add_parser("verify")
+    run = argparse.ArgumentParser(add_help=False)
     run.add_argument("--repo", type=Path, required=True)
     run.add_argument("--base", required=True)
     run.add_argument("--patch", type=Path, required=True)
@@ -216,6 +209,16 @@ def main():
     run.add_argument("--profile", choices=tuple(PROFILES), default="python-unittest")
     run.add_argument("--max-repairs", type=int, default=0)
     run.add_argument("--max-cost-microunits", type=int, default=0)
+    verbs.add_parser("verify", parents=[run])
+    repair = verbs.add_parser("recover", parents=[run], help="verify and repair from a local model")
+    repair.add_argument("--task", required=True, help="visible description of the Python change")
+    repair.add_argument("--edit", required=True, action="append", metavar="PATH",
+                        help="implementation file that the model may read and replace")
+    repair.add_argument("--model", required=True, help="local inference server model alias")
+    repair.add_argument("--model-url", required=True, help="http://127.0.0.1:PORT")
+    repair.add_argument("--max-seconds", type=int, default=600)
+    repair.add_argument("--max-commands", type=int, default=18)
+    repair.add_argument("--max-generated-tokens", type=int, default=4096)
     view = verbs.add_parser("show")
     view.add_argument("output", type=Path)
     args = parser.parse_args()
@@ -224,6 +227,9 @@ def main():
             report = json.loads((args.output / "result.json").read_text(encoding="utf-8"))
             print(json.dumps(report, ensure_ascii=True, indent=2))
             return 0
+        if args.command == "recover":
+            from .recovery import recover
+            return recover(args, verify, _output_directory)
         return verify(args)
     except (LocalPatchError, LifecycleError) as error:
         print(error.code, file=sys.stderr)

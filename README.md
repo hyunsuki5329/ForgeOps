@@ -33,6 +33,19 @@ python -m tools.patch_verification show ../run-1
 
 현재 프로필은 표준 라이브러리 `unittest`를 사용합니다. 결과 디렉터리의 `view.html`을 열면 실패한 검사, 정리 결과, 다음 행동과 입력 diff를 볼 수 있습니다. 테스트별 전후 결과는 `result.json`, 이벤트는 `trace.json`, 원본 패치는 `last.diff`에 있습니다. 종료 코드 0은 통과, 1은 검사 실패 또는 정책 거부, 2는 환경·입력·기준 상태로 인한 판정 보류입니다. 실행 중 Ctrl-C를 누르면 이후 검사를 중단하고 종료 코드 130과 `USER_CANCELLED`를 기록합니다. 이때도 같은 경로에서 마지막 diff, 진행 중이던 검사와 정리 결과를 확인할 수 있습니다.
 
+### 실패 원인 확인과 로컬 모델 재시도
+
+실패한 `verify`의 `result.json`에는 `diagnosis`가 있다. `signature`는 실패한 검사와 원인을 식별하고, `evidence`는 기준 트리·검사·diff·trace를 가리킨다. 원인이 불분명하면 `UNKNOWN`으로 남는다.
+
+수정을 시도할 때는 로컬 추론 서버를 실행하고 아래 예시의 파일명·모델 별칭·포트를 실제 값으로 바꾼다. `--edit`는 모델이 읽고 수정안을 제안할 구현 파일이다. 기존 테스트, 원본 작업 트리의 미커밋 변경, 외부의 기대 결과는 그대로 보존된다.
+
+```sh
+python -m tools.patch_verification recover --repo ../project --base COMMIT_SHA --patch ../candidate.diff --allow pkg.py --allow tests/test_issue.py --edit pkg.py --task "0을 입력해도 기존 결과 형식을 유지" --oracle ../expected.json --output ../recovery-1 --model local-coder --model-url http://127.0.0.1:8091 --max-repairs 2 --max-commands 18 --max-seconds 600 --max-generated-tokens 4096
+python -m tools.patch_verification show ../recovery-1
+```
+
+검사는 rootless Podman이 있는 Linux에서 실행한다. 모델 서버는 같은 호스트에서 OpenAI 호환 채팅 API를 제공해야 한다. 인증이 필요하면 `FORGEOPS_LOCAL_MODEL_TOKEN` 환경변수를 사용한다. 기본 수정 예산은 0이다. 재시도할 때마다 새 Git 트리에 제안된 수정을 적용하고 원래 검사로 다시 판정한다. 최상위 `result.json`에 중단 사유·모델 사용량·시도 목록이 남고, 각 시도 디렉터리에 실행 결과와 마지막 diff가 남는다.
+
 ### 승인 요청 검토
 
 작업을 실행하기 전에 제어 계층에서 받은 요청 JSON을 검토합니다. 요청과 승인에 각각 적힌 후보·작업·대상, 작업 영향, 만료 시각, 정책 결과와 다음 행동을 터미널과 로컬 HTML에서 볼 수 있습니다. 입력 형식은 권한 정책 스키마의 `approval_request`입니다. [승인 요청 스키마](contracts/forgeops-authority-policy/1.0/schema.json)

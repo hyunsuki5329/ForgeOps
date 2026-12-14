@@ -147,7 +147,7 @@ def calibrate(checkout, runtime):
 
 def evaluator_identity():
     from .wasi import WASI_PROFILE
-    names = ("corpus.py", "evaluate.py", "guest_worker.txt", "wasi.py")
+    names = ("corpus.py", "evaluate.py", "guest_worker.txt", "wasi.py", "combined.py", "humanevalpack.py")
     return {
         "source_hashes": {name: sha256_bytes((HERE / name).read_bytes().replace(b"\r\n", b"\n"))
                           for name in names},
@@ -158,10 +158,19 @@ def evaluator_identity():
 
 def product_contract(problem):
     task_id = problem["task_id"]
+    repository = {"id": "jkoppel/QuixBugs", "snapshot_commit": COMMIT, "target_branch": "master"}
+    profile_id = "quixbugs-visible-and-operator/1"
+    baseline_command = "calibrate"
+    if task_id.startswith("humanevalpack-"):
+        from . import humanevalpack
+        repository = {"id": "bigcode/humanevalpack", "snapshot_commit": humanevalpack.COMMIT,
+                      "target_branch": "main"}
+        profile_id = "humanevalpack-visible-and-operator/1"
+        baseline_command = "replay-combined"
     return {
         "schema_id": "forgeops.task-contract", "schema_version": "1.0",
         "artifact_id": f"task_contract:{task_id}:v1", "artifact_version": 1, "task_id": task_id,
-        "repository": {"id": "jkoppel/QuixBugs", "snapshot_commit": COMMIT, "target_branch": "master"},
+        "repository": repository,
         "intent": {"type": "bug_fix", "summary": problem["title"]},
         "acceptance_criteria": [
             {"id": "behavior", "description": problem["specification"], "verification": "task_checks"},
@@ -170,7 +179,7 @@ def product_contract(problem):
         ],
         "constraints": [problem["instruction"], "Change only solution.py."],
         "verification_policy": {
-            "profile_id": "quixbugs-visible-and-operator/1", "baseline_command_ids": ["calibrate"],
+            "profile_id": profile_id, "baseline_command_ids": [baseline_command],
             "required_command_ids": ["evaluate"], "require_new_regression_test": False,
         },
         "risk": {"initial_level": "low", "reasons": ["T0 public algorithm in an isolated workspace."]},
@@ -194,8 +203,6 @@ def validate_contract(contract):
 
 def build_task(root, upstream, name, split, observations, license_data):
     task_id = "quixbugs-" + name
-    task_path = f"tasks/{task_id}"
-    oracle_path = f"operator/oracles/{task_id}.json"
     original = upstream.blob(f"python_programs/{name}.py")
     buggy_source, specification = split_source(original.decode("utf-8"))
     raw_cases, rows = upstream.rows(name)
@@ -227,6 +234,18 @@ def build_task(root, upstream, name, split, observations, license_data):
             healthy.append(supplement_case)
     if not healthy:
         raise ValueError(f"no independent healthy behavior established: {name}")
+    provenance = {"upstream_source_path": f"python_programs/{name}.py",
+                  "upstream_source_sha256": sha256_bytes(original),
+                  "upstream_cases_path": f"json_testcases/{name}.json",
+                  "upstream_cases_sha256": sha256_bytes(raw_cases)}
+    return write_task(root, task_id, name, split, buggy_source, specification, observations, license_data,
+                      example, healthy, hidden, skipped, len(rows), provenance)
+
+
+def write_task(root, task_id, name, split, buggy_source, specification, observations, license_data,
+               example, healthy, hidden, skipped, upstream_count, provenance):
+    task_path = f"tasks/{task_id}"
+    oracle_path = f"operator/oracles/{task_id}.json"
     source = buggy_source.encode("utf-8")
     public = None if example is None else {"args": example["args"], "expected": example["expected"]}
     problem = {
@@ -255,13 +274,10 @@ def build_task(root, upstream, name, split, observations, license_data):
         "problem_sha256": digest(problem), "oracle_sha256": digest(oracle),
         "contract_path": contract_path, "contract_sha256": digest(contract),
         "snapshot_sha256": digest({"LICENSE": sha256_bytes(license_data), "solution.py": sha256_bytes(source)}),
-        "provenance": {"upstream_source_path": f"python_programs/{name}.py",
-                       "upstream_source_sha256": sha256_bytes(original),
-                       "upstream_cases_path": f"json_testcases/{name}.json",
-                       "upstream_cases_sha256": sha256_bytes(raw_cases)},
-        "counts": {"upstream": len(rows), "excluded_upstream": len(skipped), "public": int(example is not None),
+        "provenance": provenance,
+        "counts": {"upstream": upstream_count, "excluded_upstream": len(skipped), "public": int(example is not None),
                    "regression": len(healthy), "hidden": len(hidden), "baseline_passed": len(baseline_pass_ids(oracle)),
-                   "supplemental_regression": sum(r["origin"] != "upstream" for r in healthy)},
+                   "supplemental_regression": sum(r["origin"] == "forgeops-regression" for r in healthy)},
     }
 
 
@@ -302,5 +318,3 @@ def materialize(checkout, output):
         write_json(root / "corpus.json", manifest)
         root.rename(output)
     return manifest
-
-

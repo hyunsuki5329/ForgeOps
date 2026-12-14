@@ -196,12 +196,17 @@ class LocalModel:
                 "stream":False, "stop":["<|im_end|>"], "json_schema":SCHEMA, **SAMPLING}
         result = self.request("/completion", body, budget.deadline)
         generated = result.get("tokens_predicted")
-        if type(generated) is not int or not 0 <= generated <= allowance or result.get("truncated") is not False:
+        if type(generated) is not int or not 0 <= generated <= allowance:
             raise Infrastructure("INVALID_GENERATION_RECEIPT")
         budget.usage["generated_tokens"] += generated
         budget.usage["reserved_tokens"] = 0
+        if type(result.get("truncated")) is not bool:
+            raise Infrastructure("INVALID_GENERATION_RECEIPT")
         monitor.record("model_usage", {"seed":seed,"prompt_tokens":len(tokens),
-                       "generated_tokens":generated, "stop_type":result.get("stop_type")})
+                       "generated_tokens":generated, "stop_type":result.get("stop_type"),
+                       "truncated":result["truncated"]})
+        if result["truncated"]:
+            raise Infrastructure("MODEL_CONTEXT_TRUNCATED")
         if not isinstance(result.get("content"),str):
             raise Infrastructure("INVALID_GENERATION_RECEIPT")
         return result["content"]

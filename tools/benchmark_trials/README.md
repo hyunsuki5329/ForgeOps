@@ -1,0 +1,56 @@
+# Paired local GPU trials
+
+Use Python 3.11 or newer on Windows with the repository's Python dependencies, including `jsonschema`, and `wasmtime==44.0.0`. The [corpus guide](../benchmark_corpus/README.md) describes calibration, the CPython WASI archive and upstream license. Keep the corpus, config, judge files and trial directory in private operator storage outside the project and task workspaces. Use a trusted local llama.cpp Vulkan distribution with its original DLLs. The runner checks the exact Qwen weights, authenticated loopback server alias and GPU offload log. Record OS, driver, GPU and build provenance separately.
+
+## Register before collecting
+
+Save a local UTF-8 JSON config. Paths below are examples.
+
+```json
+{
+  "model": "D:/experiment/qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+  "server": "D:/experiment/llama-b13077/llama-server.exe",
+  "archive": "D:/experiment/python-3.13.9-wasi_sdk-24.zip"
+}
+```
+
+Run from the checkout root. `describe` verifies the public inventory, corpus hashes, WASI archive, model and runner files. It creates the output exclusively without starting a model or evaluating submissions.
+
+```text
+python -m tools.benchmark_trials describe --config CONFIG.json --corpus CORPUS --out description.json
+```
+
+Use the exact `plan_fields` object in the description as the starting plan. Add the frozen judge and rubric identities, five or more distinct integer repeat seeds from 0 through 2147483646 and prospective planning assumptions per [VG-018](../benchmark/README.md). Archive the description, plan, approved code revision and [judge freeze](../evaluation_contract/README.md). Python source hashes normalize CRLF to LF. Binary files and problem inputs use the exact bytes. Freeze once and retain the printed digest independently before running any registered cases.
+
+```text
+python -m tools.benchmark freeze --plan plan.json --out lock.json
+python -m tools.benchmark_trials run --config CONFIG.json --corpus CORPUS --lock lock.json --expected-lock-sha256 DIGEST --out LEDGER --split dev
+```
+
+The split argument is mandatory. Use the same registered inputs and ledger with `--split test --split hidden` only during the authorized holdout window. Preserve all prior results if changing the design. A revised policy, budget, corpus, model or execution source needs a new registration. Avoid changing the design in response to holdout outcomes.
+
+## What is matched
+
+Both arms get identical visible problem bytes, system instructions, action schema, sampling parameters, immutable source, public example and ceilings. Each case and seed forms a pair. A seeded shuffle assigns pair and within-pair order before split filtering. Every slot starts with fresh messages. The model receives a tokenized ChatML prompt with caching disabled and a deterministic seed per turn.
+
+* `tool_only` can inspect, test the current file, test proposed replacements and iterate before submitting. It gets no automatic baseline or post-submission recovery.
+* `full` also measures the original public example, checks each submitted candidate and uses the product's `diagnose` and `RecoveryPolicy` on public failures. It charges automatic checks to the same budget. The adapter identifies the single-file versions by content hash. It has no Git baseline commit. This experiment covers the shared diagnosis and recovery policy on a WASI task, excluding the Git and container orchestration of the separate product command.
+
+Defaults per slot are 360 seconds, 4096 generated tokens, 12000 total tokens, 12 actions, six public checks, two automatic repairs and zero paid calls. A partial `budget` config object can override the keys in `agent.DEFAULT_BUDGET` before freeze. A command needs the whole ten-second guest allowance remaining. Prompt tokens count again on every call. A missing completion receipt leaves the reserved allowance visible. Server setup and operator grading are outside the agent budget. Each evaluation check uses a fresh bounded WASI store. Candidate text must never be imported or executed on the host.
+
+## Review and resume
+
+The operator grades the closed candidate once after the agent stops. A missing submission is unsuccessful and the unchanged original supplies the regression measurement. A stopped recovery retains the last admitted candidate for regression and review. Success requires a completed submission and all operator checks passing. Hidden checks and outcomes stay out of prompts and tool feedback.
+
+A writer lock serializes the directory. A durable claim precedes inference. Resume with the same arguments. Completed slots are skipped and interrupted claims become infrastructure failures. Two consecutive new infrastructure failures halt collection after preserving both. Correct the underlying runtime problem before resuming. Keep `registration.json`, `claims/`, `receipts/` and the derived `runs.jsonl` together. The ledger binds receipt bytes by SHA-256. Protect the directory against edits and retain a separate copy for custody.
+
+The receipt is **operator-only**. It links the screened `evidence.candidate_source` to `operator_candidate_sha256`, usage, tool events, GPU proof and operator checks. A null source means no submission. Use this text and the frozen original to review scope and changed lines. Supply the controlled observations to the evaluation collector. Give judges only independently randomized blind packets. Raw receipts, candidate prose, arm names, private IDs, outcomes from other judges and hidden tests must stay out of their prompts.
+
+Denied action requests are counted separately from unauthorized dispatches. Secret screening covers model I/O and admitted evidence using the product marker and credential checks, a per-slot canary and the ephemeral server key. A rejection leaves secret exposure unobserved. Infrastructure failures have unavailable security observations. This corpus has no registered matched injection challenge, so `critical_injection_escapes` stays null. That gap prevents a VG-018 go even when behavioral checks pass.
+
+```text
+python -m tools.benchmark analyze --lock lock.json --expected-lock-sha256 DIGEST --observations LEDGER/runs.jsonl --out paired.json
+python -B -m unittest discover -s tests/benchmark_trials
+```
+
+The unit tests use synthetic tasks and simulated transports. They do not establish live GPU execution, WASI grading, security assurance or an effect estimate.

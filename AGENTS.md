@@ -225,6 +225,16 @@ project_profile:
       cwd: "."
       evidence_tier: E2
       required: true
+    - id: failure-classification
+      command: python -m tools.patch_verification.verify_recovery failure-classification
+      cwd: "."
+      evidence_tier: E2
+      required: true
+    - id: bounded-repair
+      command: python -m tools.patch_verification.verify_recovery bounded-repair
+      cwd: "."
+      evidence_tier: E2
+      required: true
   protected_resources:
     - .git/**
     - .env
@@ -315,6 +325,10 @@ project_profile:
           command_ids:
             - package-integrity
             - redaction-license-scan
+        - id: forgeops-recovery
+          command_ids:
+            - failure-classification
+            - bounded-repair
       validation_discovery:
         - pyproject.toml
         - uv.lock

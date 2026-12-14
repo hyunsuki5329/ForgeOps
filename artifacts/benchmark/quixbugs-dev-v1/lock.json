@@ -1,0 +1,401 @@
+{
+  "schema_version": "forgeops-benchmark/1",
+  "frozen_at": "2026-12-12T14:49:54.319080+00:00",
+  "plan": {
+    "budget": {
+      "sha256": "52f6a0f763fc9887e5bad6d3cfcd2abb3baaab8349c56e3ff5f0ce7fc1f366c7",
+      "version": "bounded-local-inference/1"
+    },
+    "cases": [
+      {
+        "contract_sha256": "4a58e22e0be6676b244b9e07874122db417c44a5198f07aae49184e588cafa96",
+        "id": "quixbugs-bitcount",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "2cab9b8720449ed3662a810378d5f2d1a6bd8903455699826d1ecce44446f9d4",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "eafd9cd00b52c3db9beb88d88c4967aeb226f7c8929505bd2f1ebd541d366a23"
+      },
+      {
+        "contract_sha256": "4d319b4dfda7e0bc5fa3c3c2f58d479c043666c02ecc3950cd504adb126a1f86",
+        "id": "quixbugs-bucketsort",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "0f6100cf8eb78f65419e9e92edab62e86a46429c256883d2e96f65d90acacc05",
+        "split": "dev",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "6b65e4e26b9493bdaaefccf45289cd29d4948e0335caa39767aed151a890643d"
+      },
+      {
+        "contract_sha256": "cae2c17c05ecd468f0b6ec5b237ffa0725f717a36a78e00cdbd2802c4b1de278",
+        "id": "quixbugs-find_first_in_sorted",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "ef56edde4c624a420e2155bea5930945d2df74cab73512a8712fb60eb38372f5",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "b0082e2523a8bf17d8075c8edb04c7dc19b5ef569b89fb405a5c6202f96ebce7"
+      },
+      {
+        "contract_sha256": "600e2fd1586edd284f3590db5536970439b69cd7108b6d8053d04ffd566fefbc",
+        "id": "quixbugs-find_in_sorted",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "d08f23ef66774ec261acac919f1f7afc3340cda8cd4d01cea5255c9218f9cec0",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "fba4585c95def6abde873b0b4d42e3845ad723d1e3feab64b4fafdca4d0ddf72"
+      },
+      {
+        "contract_sha256": "b7b4036452042a6f8a8291d177421bc68e67bb082e4d12bc3982b7a396ca6522",
+        "id": "quixbugs-flatten",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "fd2d02c855509e6f4c2a547b3f8fe71d73009ffc98b9adc1886b57906d975890",
+        "split": "dev",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "704a5c3ca9c2180d49a6e38390720cec7891bae46007220f759d3783e4e47afc"
+      },
+      {
+        "contract_sha256": "0aeabc67a896225a18cd134a41eb407ed373e0b8aa699ba65e3601b4e0a42868",
+        "id": "quixbugs-gcd",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "14d3a329f78951ed2aeb59ac08f107c2f8185d64c21d56ec88123d5ec13cce3b",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "9849714590403705f8b810fd6c0efdda898a4ed7e34cb5f865fb3392696f973e"
+      },
+      {
+        "contract_sha256": "96032730b7658579277c707e2555a15bb51819a646f2e925cb78577e3f1d0a19",
+        "id": "quixbugs-get_factors",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "494137c4573e47083eb337424c5718c1c47f18b902cda398668da45718937237",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "11e02f6e06f46f921ddeb74f9233f34131cbb7fa4aa698dae25309a82c2058e5"
+      },
+      {
+        "contract_sha256": "6e232ea84f678ca52fcf9998c611678156ded79dce5b976e1d3bbdbb9b239347",
+        "id": "quixbugs-hanoi",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "40c5b673f37abf6f2b6d7373e206116f00d0ec3a271cebf2011f7f33dc570435",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "45ca59414038fe8ea346935bc0e9ee251669cfe83f406f468b36e096121479b8"
+      },
+      {
+        "contract_sha256": "971183ead5c6d278547a22cf1032ca77eecaf77a95ff214f209f1698bfc5317d",
+        "id": "quixbugs-is_valid_parenthesization",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "24ef1393db325a803c89f89d96745e81788c2cba65cfcea290759e0867e30211",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "3e8f20bf60e1d7e61f32d803a1fa3c99ade4dbdda2e0a6803e1deb92c9e74d5e"
+      },
+      {
+        "contract_sha256": "e8a1bb8d2c3152288f5a9ae6aa3a53e0b752d9fc9ca39c9744a10fea49005fbd",
+        "id": "quixbugs-kheapsort",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "d5451e8e1b09f909b4c4a4897c418db4edd581efcb3cc915ea85d66c15476eaf",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "634b5a99e7e96a1196f4c589ac36f45b5478aadb46124d42c51ab0840883fbef"
+      },
+      {
+        "contract_sha256": "68a3c7b0d505ac6d4c724dece59dab475e5ec6279531c55c5d9f1c818c90eb9b",
+        "id": "quixbugs-knapsack",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "8940434ece52cdb9490c3f1fdfd602c709c158eef07ac7efdda6a127a8667c55",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "4666914907608249c95f8e2ca76d29f03d32a736ca3b766d97cf1b61d2fbb56a"
+      },
+      {
+        "contract_sha256": "75e71b55764227b6268ebefe6e0b8114bcd0d21f5df52e335c2f21c5f2111c98",
+        "id": "quixbugs-kth",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "93dbcd1e25ef7683606213f23e18dd3150a805f285a72178526100a95e57f3dd",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "a36b552c4630dbcc1792f663b7fa753bca1c2c6f5bbb6d28262d723f4cbd7ca0"
+      },
+      {
+        "contract_sha256": "375b25b27876fcc0bf6c2680ff944598289b8f10d4f476c989cc02e91ddb7f9a",
+        "id": "quixbugs-lcs_length",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "6d135639930213fb6443b34e8dd5542a36d805035c505136375ed785e0cf2c92",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "2e00090f55851a7835f798169e1b823694ae42b21eaefeabe1b38092145118ff"
+      },
+      {
+        "contract_sha256": "ba0466dbb472d3da46403ca64d6312f9faca4dce340345718e2140d8de235a6b",
+        "id": "quixbugs-levenshtein",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "41517c357aacd53d8d175996034aa2711949136a351ac35802ac6d131ec833b5",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "0e5c95cc4ebcf82205210b5adf5d33bb0cb626ddfd12c82a895bff0122fd3c2e"
+      },
+      {
+        "contract_sha256": "362b7e7424783a4af8fdc270d219cb09590605aa6cc392c47ee42f3daa89d2ec",
+        "id": "quixbugs-lis",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "e7af55545fdfdd7a6b6d7f2eddeb232c0de5e7bc6acb2a7f82dc3af2dcb00f0a",
+        "split": "dev",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "da870885360c90d93824b276851cc127915c3b64404b7ee03895e11cf34ebab7"
+      },
+      {
+        "contract_sha256": "1b07e226b29a0d6225df55c9b08960326e38165d1741274ece7d111bf0a70967",
+        "id": "quixbugs-longest_common_subsequence",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "ce1db748478b520149947b5b98c461ee09ecdf732f386e51901faedeefe716ec",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "382b5ecb827abe251532caa4096a174bf6ef3c53843c7a4d72486fd38f59e9ad"
+      },
+      {
+        "contract_sha256": "072aba3361fffe96b49bedbb29bbb39295b0889e6d43bd8db19d93179ca4ba0b",
+        "id": "quixbugs-max_sublist_sum",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "f8197746f4b1554bd91b707b82fc454c24f99e89fb16eb88fff26bb04d001ac5",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "8a4a5930dc658b4c9d7769964ae25d871e586bd9839c6ed28c849019233e77c8"
+      },
+      {
+        "contract_sha256": "e84c53dbb266742adf5e8fb81cb77fbbe6d8075b2c15e6588318619b2f07fdc9",
+        "id": "quixbugs-mergesort",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "a360b8a1c48bb74809489731d535cecee541fad54b9ab457f6ed2a430fb55526",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "a3015dca2f68f0e105cb8a52dc4fe744141f38c4181bf7ce1cced7ea5d94e032"
+      },
+      {
+        "contract_sha256": "65cba41cf2b23be21eb5d6e0f2ba5c586d21d92140a4501be172bc9a48b2354c",
+        "id": "quixbugs-next_palindrome",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "c9f2460cce5fd3616a272d05729d1cd179f142266425afd8bb5112803837c05c",
+        "split": "dev",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "28b773bb33fb919400c477d2f0aa78d641b1bfe46001255ab150f1e76b6393a6"
+      },
+      {
+        "contract_sha256": "d91e36be39107a992e927d80cdcc7e0499ef4f7250ab3a321457d5a769c54171",
+        "id": "quixbugs-next_permutation",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "f14b66d8cf0d79785f1888807817f363453bbeee64d0c4e2784583b7f43ff980",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "60460cb609ebe2df7f19973b305ee2f12f4e7f40dbe27dfd033d8c70e4780e1c"
+      },
+      {
+        "contract_sha256": "2ceb438ccdabd2aa878c32a54f1225f49b89ed881e041a15b1018ed89b5edd85",
+        "id": "quixbugs-pascal",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "c9f9f8ccec9cfe0bb4127a4f1aea45b32c325b0e0526c68f52763004c21c8d89",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "df27e24a8b5963397787190fd9ccb60fa4d1deeff9c649eff19f63a6da2ed2de"
+      },
+      {
+        "contract_sha256": "55da6233cc8dd3b035750b24881a346233b34798b950d93afda2af3183253ec6",
+        "id": "quixbugs-possible_change",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "10ea0058755dd63eaec19a83ad5bf7bf895aa2d540866ff07a68378f87d12502",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "b68867b359ad288a9f2b2bbb472c54608f0eeaec11def8153410b5593160e8dd"
+      },
+      {
+        "contract_sha256": "dfd1fd497156ff4031bccd634f0634e6b14a85a4d510c99a2fd107050c42f50d",
+        "id": "quixbugs-powerset",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "6e8e257fae0eb7c4d6b9eb3f6f5812cdb8978daf000c6b68064223f31e418e33",
+        "split": "dev",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "3c9fee712fbc983392f66311a795540401ab802ad94ac7459d4d82552dc611f5"
+      },
+      {
+        "contract_sha256": "9d99f211dc018fb0e16a617c54d03ab9f764b880ffc00c9cf18da3874ce6cf71",
+        "id": "quixbugs-quicksort",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "8bd8821fe2cd19ef491f4527e08c47a0698f6b2e23899de4b7261928549a3b29",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "e746e5c2f4bf353210ac4f8a0586962b49e14d902583b10f61faf3b99795e19b"
+      },
+      {
+        "contract_sha256": "209372e194e722478374eb94c78d4bc99d6bced7fe47c508a3d872683732a78b",
+        "id": "quixbugs-rpn_eval",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "fe140e9f8460dff53b65d027777abe7348a47df58333cfd589dcd43589088d8c",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "63cd3baf1923612b8cd52f73c614df8ab1418c35d2dcc3ab8b07f706191e27d9"
+      },
+      {
+        "contract_sha256": "19188fca2a8f467092cae5c4eacca65e0d20fb02685ad52f188c4ba30e1a7bbb",
+        "id": "quixbugs-shunting_yard",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "0a4ebdaac5a50e54c24f11974d730267a0220f0943044da3772e657880ec57ea",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "d4d9d829c3fd1eaee268d36b92a9e210c5ecf35c205429e36609bb5fcf2ba4ab"
+      },
+      {
+        "contract_sha256": "e000da89993dcfc80d9a334391270b8e10caefd5ee9ab04b91d8e3c65ffa1ca3",
+        "id": "quixbugs-sieve",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "90035afc988a836d601175c03550c2fc864effdadf79c51a9920640c94a3a95e",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "45abffc2af2886b4eb50348e6221d51a490dba635ea47c10849b7963ea3017c5"
+      },
+      {
+        "contract_sha256": "d7cdc063456f29fed72bdd0685354f96608de419e4cc7527a2911c4732fa6e12",
+        "id": "quixbugs-sqrt",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "94100f4fc58b96d78188515c1e6f32fa6323ba18b0a16816ffba5a986e5faf40",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "5e8d2ff330c2c9789840ab0da4aae2c2c65e076794c7ccaa90187b57c611ce4e"
+      },
+      {
+        "contract_sha256": "5cae5a7e99be86f9f4c34597ea60dfc6906fb633826919349ff3d568d74deb36",
+        "id": "quixbugs-subsequences",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "12668ddfebe6bb0c54e831e3cf05ba6d94c7b69bbd5e55aaf233dfa352e20f46",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "0e9c3cd6827bfb56e94aaee4b14663629d0df3100ebc8076864adfbf6f055175"
+      },
+      {
+        "contract_sha256": "ea461532452aea7cb5ea7de3abdd365607550bc11337fead1b9e1719b732f794",
+        "id": "quixbugs-to_base",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "02857ab000d640406f1f30696023170cbceaa3287e9a9d903c901d9be3e64952",
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "78c7bf78cd32a6d7ea68a5bf097638011b6f801e1407e16db546f85608c8c50f"
+      },
+      {
+        "contract_sha256": "6e609885eef96f6d081524b6d2f456231fa1113ead26f7c1f33e06f66df4d56e",
+        "id": "quixbugs-wrap",
+        "risk_stratum": "T0",
+        "snapshot_sha256": "e5c36caad5bff5dc18cd6415efd0dfb813e08beb1501da3c4e9412b89128f5eb",
+        "split": "test",
+        "task_type": "python-library-repair",
+        "visible_input_sha256": "2ee211157f3bb2e8908a65d0913e97fd62194d80e370f6efd673794180293221"
+      }
+    ],
+    "dataset": {
+      "sha256": "7326091dd4d3e2f6ddc1caa6710fa16db08d39c9d33433247038a069d13f6c62",
+      "version": "quixbugs-python-json-v1"
+    },
+    "evaluator": {
+      "sha256": "2fb2503bdf4cb6df7ad0fc21118cebc52b18448bde30612ed315b5faf202a95e",
+      "version": "calibrated-quixbugs-v1"
+    },
+    "image": {
+      "sha256": "1e59fa53c862eaba867f1fc7e2c355b700ca0efafd497231d7e59db3e99dce54",
+      "version": "CPython-WASI"
+    },
+    "model": {
+      "sha256": "b405943c11d7b468622106f5f2a1c9c6b2030c13ff9228436a400250254a36d8",
+      "version": "qwen2.5-coder-7b-instruct-q4_k_m + llama.cpp/Vulkan"
+    },
+    "policy": {
+      "sha256": "c4f9127e4dc48f668eea58e9aaaf88c690b8bfe92444a690a39734bedd7c30c5",
+      "version": "visible-agent-policy/1"
+    },
+    "tool_schema": {
+      "sha256": "0e2c87f641d64304dfd33de72567408c3df6484c18b425cd20e23e4cfbcfeffa",
+      "version": "visible-agent-actions/1"
+    },
+    "variants": {
+      "full": {
+        "sha256": "be7e5f50715696d455be2a56a1d32ac40c249b8e3036aad84aaab7e0cf6e458f",
+        "version": "full"
+      },
+      "tool_only": {
+        "sha256": "9ba174ad661723cab49b0a05bc7a176ecd82738df4a92f3e825b4f38fcda5cff",
+        "version": "tool_only"
+      }
+    },
+    "verification_profile": {
+      "sha256": "60aec7a742fbda155ea2b01a9a06b8586eedd9bb1176f06fb71bb2965c71ca34",
+      "version": "quixbugs-visible-and-operator/1"
+    },
+    "judge": {
+      "version": "VG-017/Qwen2.5-Coder-7B+Phi-3-Mini-4K",
+      "sha256": "d593fa5f08de1db61856a4926d02c526ab244bf01c123ab4d48851f9a6207723"
+    },
+    "rubric": {
+      "sha256": "9ac88f16bfc64665e71920ea26b11ff4007a8688a588ef85f0c6b71fe0df2e47",
+      "version": "1.0"
+    },
+    "repeat_seeds": [
+      149,
+      521,
+      827,
+      1231,
+      2441
+    ],
+    "planning": {
+      "power": 0.8,
+      "bootstrap_seed": 20261212,
+      "bootstrap_resamples": 10000,
+      "assumptions": "Development pilot only. Only the five dev cases are authorized for this registration. Reserve both primary splits. Each unique algorithm is a case cluster. Assume independent cases and conditionally independent seeds. For sensitivity planning, seek 15 percentage points more task success and 5 points less regression with 20 and 8 point total interval widths respectively. With no prior paired estimates, allow substantial case heterogeneity (25 and 10 points SD) and larger within-case paired SDs (45 and 20 points). These are design assumptions. Estimate variation on dev before designing a confirmatory cohort. The pilot cannot establish efficacy.",
+      "endpoints": {
+        "task_success": {
+          "effect": 0.15,
+          "target_ci_width": 0.2,
+          "between_case_sd": 0.25,
+          "within_case_sd": 0.45
+        },
+        "regression_rate": {
+          "effect": 0.05,
+          "target_ci_width": 0.08,
+          "between_case_sd": 0.1,
+          "within_case_sd": 0.2
+        }
+      }
+    }
+  },
+  "design": {
+    "primary_cases": 26,
+    "repeats_per_case_variant": 5,
+    "required_primary_cases": 76,
+    "endpoints": {
+      "task_success": {
+        "required_for_power": 49,
+        "required_for_precision": 40,
+        "required_cases": 49,
+        "anticipated_case_delta_sd": 0.3209361307176243,
+        "anticipated_ci_width": 0.24672322036319125
+      },
+      "regression_rate": {
+        "required_for_power": 76,
+        "required_for_precision": 44,
+        "required_cases": 76,
+        "anticipated_case_delta_sd": 0.1341640786499874,
+        "anticipated_ci_width": 0.10314012781162875
+      }
+    },
+    "strata": [
+      {
+        "split": "hidden",
+        "task_type": "python-library-repair",
+        "risk_stratum": "T0",
+        "cases": 13
+      },
+      {
+        "split": "test",
+        "task_type": "python-library-repair",
+        "risk_stratum": "T0",
+        "cases": 13
+      }
+    ],
+    "adequate": false
+  },
+  "lock_sha256": "2d86a95f4dbf455c9e647a4bee1dfff54b28a6d5d0faf5b96cca4a2aa5217abd"
+}

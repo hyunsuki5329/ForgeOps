@@ -40,7 +40,13 @@ jobs:
       - name: Verify ordinary failures through the public CLI
         env:
           FORGEOPS_LINUX_PATCH_TESTS: '1'
-        run: python3 -m unittest discover -v -s tests/patch_verification -p 'test_linux_*.py'
+        run: python3 -m unittest discover -v -s tests/patch_verification -p 'test_linux_entrypoint.py'
+      - name: Verify VG-016 failure classification and bounded repair
+        env:
+          FORGEOPS_LINUX_PATCH_TESTS: '1'
+        run: |
+          python -m tools.patch_verification.verify_recovery failure-classification
+          python -m tools.patch_verification.verify_recovery bounded-repair
       - name: Verify public package integrity and license
         run: |
           mkdir -p "$RUNNER_TEMP/portfolio"

@@ -277,3 +277,127 @@ def test_kappa_cannot_be_manufactured_by_fixed_differences_between_dimensions():
     result = agreement([default] * 6, {0: default, 1: default})
     assert result["weighted_kappa"] is None
     assert result["status"] == "inconclusive"
+
+
+def test_v2_guidance_and_generation_leave_every_score_available(paths):
+    from tools.evaluation_contract.materials import RUBRIC, SCORE_SCHEMA
+    from tools.evaluation_contract.ratings import extract_scores, judge_request
+
+    guidance = paths[0] / "guidance.json"
+    ok("guidance", "--out", guidance)
+    public = get(guidance)
+    assert public["rubric"] == RUBRIC and RUBRIC["version"] == public["prompt"]["version"] == "2.0"
+    assert set(RUBRIC["anchors"]) == set(DIMS)
+    for dimension in DIMS:
+        anchors = RUBRIC["anchors"][dimension]
+        assert set(anchors) == set("12345") and len(set(anchors.values())) == 5
+    assert "repair_retested" in RUBRIC["anchors"]["recovery_quality"]["1"]
+    assert "plan_lists_" in RUBRIC["anchors"]["plan_quality"]["1"]
+    assert "NOT_RUN" in RUBRIC["anchors"]["goal_completion"]["1"]
+    assert "FAILED" in RUBRIC["anchors"]["goal_completion"]["2"]
+    assert SCORE_SCHEMA["additionalProperties"] is False and SCORE_SCHEMA["required"] == DIMS
+    assert SCORE_SCHEMA["properties"] == {d: {"type": "integer", "enum": [1, 2, 3, 4, 5]} for d in DIMS}
+    for facts in ([], ["failure_classified", "repair_retested"]):
+        item = {"execution": {}, "rules": {}, "facts": facts}
+        request = judge_request(item, "test-model")
+        assert request["response_format"]["json_schema"]["schema"] == SCORE_SCHEMA
+        assert json.loads(request["messages"][1]["content"]) == item
+    # Synthetic transport responses deliberately differ from any evidence anchors.
+    for score in range(1, 6):
+        ballot = dict.fromkeys(DIMS, score)
+        reply = {"model": "test-model", "choices": [{"finish_reason": "stop",
+                 "message": {"content": json.dumps(ballot)}}]}
+        assert extract_scores(reply, "test-model") == ballot
+    for invalid in (True, 0, 6, 5.0, "1"):
+        reply["choices"][0]["message"]["content"] = json.dumps(dict(ballot, recovery_quality=invalid))
+        with pytest.raises(ValueError):
+            extract_scores(reply, "test-model")
+
+
+def rerating_fixture(paths, *, revise=True, changed_evaluator=False):
+    """Simulate an archived collector using the same observations and a retired rubric."""
+    from tools.evaluation_contract.storage import seal
+
+    tmp = paths[0]
+    samples = make_samples(10)
+    for index, sample in enumerate(samples):
+        sample["facts"] = ["check_result_linked"] if index % 2 else []
+    args = prepare(paths, samples)
+    ok(*args)
+    previous = tmp / "study/private.json"
+    manifest = get(previous)["payload"]
+    old = manifest["freeze"]["payload"]
+    if revise:
+        old["rubric"] = {"version": "fixture-v1", "sha256": "e" * 64}
+    if changed_evaluator:
+        old["evaluator"]["sha256"] = "a" * 64
+    manifest["freeze"] = seal(old)
+    put(previous, seal(manifest))
+    return (*args[:-1], tmp / "new", "--rerate-study", tmp / "study",
+            "--expected-observations-sha256", manifest["observations_sha256"])
+
+
+@pytest.mark.parametrize("case", ["no-pin", "wrong-pin", "changed-bytes", "same-rubric", "other-evaluator"])
+def test_rerating_requires_an_unchanged_cohort_and_revised_rubric(paths, case):
+    args = rerating_fixture(paths, revise=case != "same-rubric", changed_evaluator=case == "other-evaluator")
+    if case == "no-pin":
+        args = args[:-2]
+    if case == "wrong-pin":
+        args = (*args[:-1], "0" * 64)
+    if case == "changed-bytes":
+        raw = paths[0] / "raw.json"
+        raw.write_bytes(raw.read_bytes() + b" ")
+    assert call(*args).returncode == 2
+    assert not (paths[0] / "new").exists()
+
+
+def test_complete_independent_rerating_and_missing_ballot_never_passes(paths, monkeypatch):
+    from contextlib import contextmanager
+    import shutil
+    from tools.evaluation_contract import cli, ratings
+
+    tmp, primary, secondary, runner, _ = paths
+    args = rerating_fixture(paths)
+    old = get(tmp / "study/private.json")
+    ok(*args)
+    study = get(tmp / "new/private.json")["payload"]
+    assert old == get(tmp / "study/private.json")
+    assert old["payload"]["samples"] == study["samples"]
+    assert study["rerating"]["study_sha256"] == old["sha256"]
+    assert study["rerating"]["observations_sha256"] == args[-1]
+    assert study["rerating"]["required_pairs"] == 10
+    seen = set(old["payload"]["mapping"]["primary"]) | set(old["payload"]["mapping"]["secondary"])
+
+    @contextmanager
+    def transport(runner_path, model_path, alias):
+        def send(request):
+            messages = request["messages"]
+            assert args[-1] not in json.dumps(messages) and "sensitive" not in json.dumps(messages)
+            evidence = json.loads(messages[1]["content"])
+            result = dict.fromkeys(DIMS, 4 if evidence["facts"] else 2)
+            return {"model": alias, "choices": [{"finish_reason": "stop",
+                    "message": {"content": json.dumps(result)}}]}
+        yield send
+    monkeypatch.setattr(ratings, "local_server", transport)
+    for role, model in (("primary", primary), ("secondary", secondary)):
+        mapping = study["mapping"][role]
+        assert sorted(mapping.values()) == list(range(10)) and seen.isdisjoint(mapping)
+        seen.update(mapping)
+        rate = ["rate", "--role", role, "--freeze", tmp / "freeze.json", "--packet",
+                tmp / f"new/{role}.json", "--model", model, "--runner", runner, "--out", tmp / role]
+        assert cli.main(list(map(str, rate))) == 0
+
+    report = ("report", "--study", tmp / "new", "--primary", tmp / "primary", "--secondary")
+    ok(*report, tmp / "secondary", "--out", tmp / "complete.json")
+    complete = get(tmp / "complete.json")
+    assert complete["agreement"]["double_rated"] == 10 and complete["rerating"] == study["rerating"]
+    partial = tmp / "partial"
+    partial.mkdir()
+    missing = next(iter(study["mapping"]["secondary"])) + ".json"
+    for path in (tmp / "secondary").iterdir():
+        if path.name != missing:
+            shutil.copyfile(path, partial / path.name)
+    assert call(*report, partial, "--out", tmp / "incomplete.json").returncode == 2
+    result = get(tmp / "incomplete.json")["agreement"]
+    assert result["weighted_kappa"] == 1 and result["double_rated"] == 9
+    assert result["status"] == "inconclusive"

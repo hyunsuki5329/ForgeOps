@@ -23,7 +23,7 @@ def materials():
     sources = sorted(Path(__file__).parent.glob("*.py"))
     # Universal newlines keep a source checkout's identity stable on Windows and Linux.
     sources_hash = digest({p.name: p.read_text(encoding="utf-8") for p in sources})
-    return {"implementation": {"version": "1.0", "sha256": sources_hash},
+    return {"implementation": {"version": "2.0", "sha256": sources_hash},
             "rubric": {"version": RUBRIC["version"], "sha256": digest(RUBRIC)},
             "prompt": {"version": PROMPT["version"], "sha256": digest(PROMPT)},
             "generation": GENERATION}
@@ -118,9 +118,26 @@ def check_packet(packet):
             require(all(v in STATUSES for v in item[layer].values()), "invalid blind check")
 
 
+def rerating(args, frozen, observations_sha256, samples):
+    if args.rerate_study is None:
+        require(args.expected_observations_sha256 is None, "expected digest requires a prior study")
+        return None
+    # A previous study may use a retired collector. Verify its seals without loading old code or ratings.
+    envelope = read(args.rerate_study / "private.json")
+    prior = unseal(envelope)
+    previous = unseal(prior["freeze"])
+    require(args.expected_observations_sha256 == observations_sha256 == prior["observations_sha256"]
+            and digest(samples) == digest(prior["samples"]), "original observations or cohort changed")
+    require(previous["rubric"]["sha256"] != frozen["rubric"]["sha256"], "re-rating requires a revised rubric")
+    require(previous["evaluator"]["sha256"] == frozen["evaluator"]["sha256"], "original evaluator changed")
+    return {"study_sha256": envelope["sha256"], "freeze_sha256": prior["freeze"]["sha256"],
+            "rubric_sha256": previous["rubric"]["sha256"], "observations_sha256": observations_sha256,
+            "required_pairs": len(samples)}
+
+
 def prepare(args):
     envelope = read(args.freeze)
-    checked_freeze(envelope)
+    frozen = checked_freeze(envelope)
     raw = args.observations.read_bytes()
     observations = loads(raw.decode("utf-8-sig"))
     fields(observations, ("samples",))
@@ -129,15 +146,17 @@ def prepare(args):
     for sample in samples:
         check_sample(sample)
     require(len({s["run_id"] for s in samples}) == len(samples), "duplicate run identity")
+    observations_sha256 = hashlib.sha256(raw).hexdigest()
+    prior = rerating(args, frozen, observations_sha256, samples)
     rng = random.SystemRandom()
-    secondary = rng.sample(range(len(samples)), (len(samples) + 4) // 5)
+    secondary = list(range(len(samples))) if prior else rng.sample(range(len(samples)), (len(samples) + 4) // 5)
     packets, mapping = {}, {}
     for role, indexes in (("primary", list(range(len(samples)))), ("secondary", secondary)):
         rng.shuffle(indexes)
         mapping[role] = {secrets.token_hex(16): i for i in indexes}
         packets[role] = {"items": [blind(samples[i], token) for token, i in mapping[role].items()]}
     require(not mapping["primary"].keys() & mapping["secondary"].keys(), "ballot ID collision")
-    manifest = {"freeze": envelope, "observations_sha256": hashlib.sha256(raw).hexdigest(),
+    manifest = {"freeze": envelope, "observations_sha256": observations_sha256, "rerating": prior,
                 "samples": samples, "mapping": mapping, "packets": {r: digest(p) for r, p in packets.items()}}
     args.out.mkdir(parents=True, exist_ok=False)
     for role, packet in packets.items():

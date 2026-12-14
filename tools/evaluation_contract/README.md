@@ -13,6 +13,14 @@ python -m tools.evaluation_contract guidance --out guidance.json
 
 The freeze records SHA-256 for the actual evaluator bytes, model files, runner executable and its sibling dynamic libraries. It also pins the collection implementation, prompt, rubric and generation settings. The host graphics driver and operating system remain part of the benchmark's environment inventory. This tool imports the operator's execution, rule and human observations. The evaluator that produced a check's evidence is responsible for its validity and evidence floor.
 
+Rubric 2.0 gives five evidence anchors for each of eight dimensions. Read the complete anchors in
+`guidance.json`. A low score for missing evidence expresses uncertainty about that dimension.
+For example, a passing task provides no evidence of a plan or attempted repair. A failed test
+still documents a check, while an unexecuted test provides no result. File scope alone cannot
+establish that each changed line was necessary. Judges assess the supplied evidence independently.
+The request schema permits every integer from 1 through 5 for every dimension. It constrains
+the reply format only. The collector validates the response and stores the supplied ratings unchanged.
+
 ## Prepare the observations
 
 The private input is a JSON object with a nonempty `samples` array. Include one record for every scheduled run in the cohort, including unsuccessful and unexecuted cases. Reconcile its run IDs with the independently frozen benchmark schedule before preparing a study.
@@ -33,6 +41,30 @@ python -m tools.evaluation_contract prepare --freeze freeze.json --observations 
 
 The private manifest binds every raw observation and the input file digest. Keep it with the custodian. Give each judge only its own exported packet and the public guidance. Packet order is random. Each reviewer gets independent random IDs. Only enumerated check states and controlled observation codes enter packets. Human feedback, evidence paths, private labels, candidate prose and identifiers never enter the model messages. A blinded model receives a separate request for each sample.
 
+### Re-rate the original cohort after revising the rubric
+
+Keep the original study, freeze, inputs, ratings, report and code revision unchanged.
+Use that revision to reproduce a prior study because each freeze pins the collector's source.
+Record the original `observations_sha256` independently from its private manifest or report.
+Create a new freeze and guidance with the revised collector, keeping the original evaluator
+bytes. Use a new destination for every command. Run the following preparation command in
+place of ordinary preparation.
+
+```text
+python -B -m tools.evaluation_contract prepare --freeze revised-freeze.json --observations original-observations.json --rerate-study original-study --expected-observations-sha256 ORIGINAL_DIGEST --out revised-study
+```
+
+This mode verifies the previous study and freeze seals, requires a different rubric digest
+and compares both the observations file bytes and complete sample list with the original.
+Both judges receive every scheduled sample in independently shuffled packets with fresh IDs.
+The private manifest and report record the original study, freeze, rubric and observations
+digests and required pair count. Prior ratings never enter preparation or prompts.
+Run both collections below with the **new** freeze, packets and output directories.
+Use the new study and collections for the new report. A missing rating on either side
+prevents a passing agreement decision even if the usual 20% overlap threshold is met.
+Keep both agreement results and label the second collection as a rubric revision using
+the original cohort. It supplies no additional independent task trials.
+
 ## Collect independent observations
 
 ```text
@@ -40,7 +72,7 @@ python -m tools.evaluation_contract rate --role primary --freeze freeze.json --p
 python -m tools.evaluation_contract rate --role secondary --freeze freeze.json --packet study/secondary.json --model SECONDARY.gguf --runner BIN/llama-server.exe --out secondary-ratings
 ```
 
-Each call rehashes the selected local model and runtime before starting its own authenticated loopback llama.cpp child. It checks the loaded alias, submits one bounded request per ballot and shuts down the child on exit. The recipient's call has no access to other scores in the prompt. The secondary packet covers a random `ceil(N / 5)` of all scheduled samples. A second call with the primary model cannot count as a separately identified reviewer. [llama.cpp server interface](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+Each call rehashes the selected local model and runtime before starting its own authenticated loopback llama.cpp child. It checks the loaded alias, submits one bounded request per ballot and shuts down the child on exit. The recipient's call has no access to other scores in the prompt. The secondary packet covers a random `ceil(N / 5)` of all scheduled samples by default and the entire cohort in re-rating mode. A second call with the primary model cannot count as a separately identified reviewer. [llama.cpp server interface](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
 
 For independent human secondary rubric ratings, provide the blind packet, public guidance and the frozen rubric digest to the reviewer. The human supplies a JSON ballot with the following fields.
 

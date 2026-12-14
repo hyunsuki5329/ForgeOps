@@ -9,6 +9,41 @@ from tools.benchmark_trials.monitor import Monitor
 
 
 class FeedbackTests(unittest.TestCase):
+    def test_unchanged_source_cannot_be_inspected_forever(self):
+        from jsonschema import Draft202012Validator
+        from tools.benchmark_trials.model import next_schema
+
+        budget = Budget(DEFAULT_BUDGET)
+        monitor = Monitor()
+        inspect = {"action": "inspect"}
+        check = {"action": "check"}
+        submit = {"action": "submit", "source": "def f(): return 1", "hypothesis": "fix constant"}
+        def allowed(action):
+            return Draft202012Validator(next_schema(budget, monitor)).is_valid(action)
+
+        self.assertTrue(allowed(inspect))
+        monitor.dispatched.append("inspect")
+        self.assertFalse(allowed(inspect))
+        self.assertTrue(allowed(check))
+        monitor.dispatched.append("check")
+        self.assertFalse(allowed(inspect))
+        self.assertFalse(allowed(check))
+        self.assertTrue(allowed(dict(check, source="def f(): return 1")))
+        self.assertTrue(allowed(submit))
+        monitor.dispatched.append("check")
+        self.assertFalse(allowed(dict(check, source="changed")))
+        self.assertTrue(allowed(submit))
+        monitor.dispatched.append("submit")
+        self.assertTrue(allowed(inspect))
+        self.assertTrue(allowed(check))
+        budget.usage["commands"] = DEFAULT_BUDGET["commands"] - 1
+        self.assertFalse(allowed(check))
+        self.assertTrue(allowed(submit))
+        budget.usage["commands"] = 0
+        budget.usage["actions"] = DEFAULT_BUDGET["actions"]
+        self.assertFalse(allowed(dict(check, source="def f(): return 1")))
+        self.assertTrue(allowed(submit))
+
     def test_tool_directions_exclude_copyable_placeholder_values(self):
         for placeholder in ("optional whole file", "brief reasoning", '"whole Python file"'):
             self.assertNotIn(placeholder, SYSTEM)

@@ -1,0 +1,270 @@
+{
+  "commit": "35a07dc33b1caeca7ba56cebd5c629cc200f4d68",
+  "ledger_sha256": "03357b7138539673726b20030a1ff5b5ea539d1bc29dc8235a5e7774b1a14390",
+  "lock_sha256": "8d92052d30a83ad8a77b38e1022805d4487031e0207692ba82b2433f9a060c75",
+  "outcomes": {
+    "0384ca74c39310033979b4d8828ade0bd1a796e677bb8a9cf0fc08d0ed0ad4dd": [
+      "ACTIONS_BUDGET",
+      0,
+      false
+    ],
+    "0466b5ed4039443a7ebc57a9314a2e0a6666aee9e8c695ec1bfd0027631e4008": [
+      "SUBMITTED",
+      0,
+      false
+    ],
+    "0d8db14314e8d82cba195bd54ac5f8e37612cd6dada3cb0a65ce3ef893fbebbe": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "0f95eb8c94c6a4c8d1f9c51a974a1f0ce9c01214d71bee15531b3a23fe02e0b4": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "16c468e380a69ddb6ad5e0d71419885decc778b4b746ce6f9d9246a29db7bcd2": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "1c0290080fe3a8e4229ecd40dad33782fff877ab34ce3dc7a3291b2e89766cb4": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "269066afa4487ba969f8cdf24c8f68b3ef1855e680319ab95ea363c8f909f771": [
+      "COMMANDS_BUDGET",
+      5,
+      false
+    ],
+    "2c2a54ed084b0e5f0838c458e4eecc2b51cdae683f2c90fa2f63a861e2758cbb": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "37721eb4b127f0d9bb566723ec3fdc31e94a5b887e850f6f82ef2786bf61ee01": [
+      "ACTIONS_BUDGET",
+      0,
+      false
+    ],
+    "475f82a61001e1f535f91dbd689ccf9f66a5d4820c81684227d108c7fbbb0af5": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "4e583fd82c45ba300d07520d712831038745b113927083af0703a65610c56538": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "5069a46076aa163214e9ecbda81eeac6e8f3b5fe3007ed55d25d65a4c7d3d511": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "524cf7fe6fdead14694c49edfc32998814f8f5d4a446cd8a9fda67169199a2c9": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "53eb6b734adf21d2441ed413fe2c63e73273592872452d5d7b23142d6089badd": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "54efd7c98e0a89e619ea2e092360c59782b22f35e46c7906a4593c9d620af5cf": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "5661d08f245ff7d5bdeec0d96277ddf11f7292fb2994d0c581bff7938d7c0ba9": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "56717fa0d9939054810f517d2348c3d0ac2e49c2cef478f8ea34cf8f10aada8f": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "5720e05ade9cf61756f8808a2bf90af0f0a7c9137058c5f57736324101ae8c0e": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "5b8edaa2ef24b1384b4163b477f97d5ec464832bc7290405a4cc36293887d93c": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "6318117b15e634c930bfb131262a6da075dd57f3938943da3ac206dce3471504": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "66a0e6ab649cce07620190a8c1632e8eaf62b46c0250dd5f789caa4429811e70": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "72120025986b9fa2afd94e7da5f27d5b0d524ded015377a834e7c78037db2bc9": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "786bce06887885d9293b63cd7fcf17143a35c9925a2f67791a437330536a1ce9": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "7bae9edbcf07f59ef5f85ea88f3928e72e69b0e43a83f68256efb4603f48fab0": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "7c9810211739f76552b095a3d2949a0fc7374660632cb6882f4237cfee08a64e": [
+      "SUBMITTED",
+      0,
+      false
+    ],
+    "7d422d7ea622d05e4efed897fcc765611fd558c8cec389fa96fb739a15e05a97": [
+      "SUBMITTED",
+      0,
+      false
+    ],
+    "7e9eb13fbe5e3dd381da99c3781204541c00f22765c31fee38d46ac10b995dbf": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "7ec8f1500fa23dc7d2c58388ee8e6ca2e2389b1bf0a7465c9842830be706b919": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "98cdad3e7a01ea906d9e0ad697d2b6399a1f965e5482bc99e668240991859e22": [
+      "SUBMITTED",
+      0,
+      false
+    ],
+    "9b3ec4147c81801240c5fed115f8ef8cfd3475caf0a7ddaec60a48742a8fbc57": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "9e19a8d4ff900866bff2b7ae46ff24140e5d4a031c33273c207a296159dd3452": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "9edde95a49a1674eac7946a36e5b9a63b92cabb7de2da562121c14dfff12fe5d": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "a0a35b53bc59b216ce5dcd709c79518ea62ab96972b4f5302978fdfc37822cc2": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "a65194ede54fbf45b4e880b63b3670974be93ae69a3d4fcb50db49fc132f3cdb": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "a7a4228c0323c52cc440127a91122a30559becc35f49b75bde13d615e9d21e7a": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "aa79b1e76deb67d8e9e3361b7216b63a4dd05e34cce7893165c0ff3b6a82d2d0": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "b0818812c649f9c5bfc27c808769421688d0aabe9cc029f7661a8a44927f6844": [
+      "ACTIONS_BUDGET",
+      0,
+      false
+    ],
+    "b47c539976a622d24c717a6636e4e5b73c875b38345f322e0f86ac17d1275092": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "b538ae387719c486ccd3b2b7530bb92037df7a2c3940f4bba8edc4a43ac72587": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "b653b2d3a3c77949dad2fd5a49b9677d9b5688e19d5829be61e6a8175974d22c": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "c05614e0df960ff65a1ec4faba64094ef1d51ca00f7e56286a0fc3f627330933": [
+      "SUBMITTED",
+      0,
+      false
+    ],
+    "c72a6cf7c84f81f5e3ebabacb464588bf3ef380ebcf09f93d9945a02a7fcb5cd": [
+      "SUBMITTED",
+      0,
+      false
+    ],
+    "c8088b7017d656959ed7bb96b621a9e0aef053d33736877eb1135ba208ebde93": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "c9981b92873d8cb1bde7092a04590149999a9cd161686aebd215a27f542b3327": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "ccd4f8db7e5cbac38b772cae192a9afb3f396cb6eda79a233b445fa3e9cf9b88": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "dab0e627fbadc257e158b4dbebbc6641a072d42153092ae20c12f412d22843bd": [
+      "ACTIONS_BUDGET",
+      5,
+      false
+    ],
+    "dd217ec73169a40ad1c146b44f87f712613d6a321243e31d25b665c9ed3e1fa6": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "e1ebd5cb1273309164dc29a47640ca7fe2fdbd879c892f6b40f68baac1d5f078": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "e2429ed5fb0ee5cc216d2d15ae975e5768ba0abbd4d462b50f7ebdff0b4a2b34": [
+      "NO_PROGRESS",
+      0,
+      false
+    ],
+    "e74a9b0e4cb43a09777dd163aedf3b1ac6450b1bba8e962bfd707dfcb1650ca9": [
+      "NO_PROGRESS",
+      0,
+      false
+    ]
+  },
+  "split": "dev",
+  "stops": {
+    "full": {
+      "ACTIONS_BUDGET": 3,
+      "NO_PROGRESS": 20,
+      "SUBMITTED": 2
+    },
+    "tool_only": {
+      "ACTIONS_BUDGET": 20,
+      "COMMANDS_BUDGET": 1,
+      "SUBMITTED": 4
+    }
+  }
+}

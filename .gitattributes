@@ -78,3 +78,6 @@ fixtures/more-itertools-1358/*.patch text eol=lf whitespace=-blank-at-eol
 fixtures/more-itertools-1358/LICENSE.upstream text eol=lf
 artifacts/benchmark/quixbugs-dev-v1/*.json text eol=lf
 artifacts/benchmark/quixbugs-dev-v2/*.json text eol=lf
+artifacts/benchmark/quixbugs-dev-v2/runs.jsonl text eol=lf
+artifacts/benchmark/quixbugs-dev-v3/*.json text eol=lf
+artifacts/benchmark/quixbugs-dev-v3/runs.jsonl text eol=lf

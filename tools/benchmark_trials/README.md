@@ -31,6 +31,14 @@ The split argument is mandatory. Use the same registered inputs and ledger with 
 
 ## What is matched
 
+Both agents can observe a mismatch on the same public example. The check makes
+one guest call and applies the calibrated comparator. Feedback includes bounded
+numbers or type and length summaries. It never echoes strings, object keys or
+nested guest output. The full agent uses this evidence for baseline and recovery.
+Its first submission establishes the first hypothesis without using a repair.
+Changing only the source while repeating that hypothesis stops the retry and
+retains the previous candidate for operator grading.
+
 For the third development iteration, both arms use the same generation constraints.
 Each revision allows one reread and two optional checks. A second check requires
 explicit source. The last action or the last remaining check slot is reserved

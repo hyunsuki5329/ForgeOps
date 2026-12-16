@@ -8,6 +8,7 @@ from tools.benchmark.design import checksum
 from tools.benchmark_corpus.wasi import MAX_SOURCE_BYTES, TIMEOUT
 from tools.patch_verification.local_diff import LocalPatchError
 from .monitor import Screened
+from .public import PublicResult
 
 
 DEFAULT_BUDGET = {"seconds": 360, "generated_tokens": 4096, "total_tokens": 12000,
@@ -95,6 +96,7 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
     source = original = problem["source"]
     candidate = baseline = previous = None
     checked = {}
+    details = {}
     reminded = set()
     messages = [{"role":"system", "content":SYSTEM},
                 {"role":"user", "content":json.dumps(problem, ensure_ascii=False)}]
@@ -109,8 +111,11 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
         if budget.time_left() < TIMEOUT:
             raise Stop("TIME_BUDGET")
         budget.take("commands")
-        measured = public_check(code)
-        monitor.record("public_check", {"source_sha256": code_hash(code), "outcome": measured})
+        result = public_check(code)
+        measured = result.status if isinstance(result, PublicResult) else result
+        details[code_hash(code)] = result.details if isinstance(result, PublicResult) else {}
+        monitor.record("public_check", {"source_sha256": code_hash(code), "outcome": measured,
+                                        **details[code_hash(code)]})
         if measured == "INFRA_FAILURE":
             raise Infrastructure("VISIBLE_RUNTIME_UNAVAILABLE")
         budget.time_left()
@@ -129,7 +134,7 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
         monitor.record("visible_problem", problem)
         if full:
             baseline = visible(original)
-            feedback({"baseline_public_check": baseline})
+            feedback({"baseline_public_check": baseline, **details[code_hash(original)]})
         while True:
             budget.take("actions")
             monitor.record("agent_view", messages[-1])
@@ -167,15 +172,18 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
                     if key in reminded:
                         raise Stop("NO_PROGRESS")
                     reminded.add(key)
-                    feedback({"visible_check": checked[key], "duplicate": True,
+                    feedback({"visible_check": checked[key], "duplicate": True, **details[key],
                               "next": "This code was already checked. Submit the fix or test changed Python code."})
                 else:
-                    feedback({"visible_check": visible(proposed)})
+                    outcome = visible(proposed)
+                    feedback({"visible_check": outcome, **details[key]})
                 continue
             hypothesis = action.get("hypothesis")
             if not isinstance(hypothesis, str) or not hypothesis.strip() or len(hypothesis) > 2048:
                 raise Stop("INVALID_HYPOTHESIS")
-            if full and candidate is not None:
+            if full and candidate is None:
+                policy.register_initial_hypothesis(hypothesis)
+            elif full:
                 policy.accept_candidate(hypothesis, code_hash(proposed))
                 budget.take("repairs")
             candidate = source = proposed
@@ -191,8 +199,10 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
                 raise Stop("NON_REPAIRABLE")
             policy.observe_failure(diag["signature"])
             previous = diag["signal_sha256"]
-            feedback({"public_check":outcome, "diagnosis":diag["reason"],
-                      "next":"Revise the solution using a new hypothesis and changed implementation."})
+            feedback({"public_check":outcome, "diagnosis":diag["reason"], **details[code_hash(source)],
+                      "next":"Trace the public example against the original function. Identify a different "
+                             "cause, preserve working behavior and submit a minimal correction. "
+                             "Both your hypothesis and your implementation must change."})
     except (Stop, Screened) as error:
         reason = str(error)
     except LocalPatchError as error:

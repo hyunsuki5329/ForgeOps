@@ -153,7 +153,8 @@ def grade(run, original, evaluator, monitor):
 
 
 def run_trials(config, corpus, lock, digest, output, splits):
-    from tools.benchmark_corpus.evaluate import check, evaluate_candidate, load_manifest
+    from tools.benchmark_corpus.evaluate import evaluate_candidate, load_manifest
+    from .public import public_result
     from tools.benchmark_corpus.wasi import WasiRuntime
     description = describe(config,corpus)
     validate_registration(lock,digest,description)
@@ -180,7 +181,7 @@ def run_trials(config, corpus, lock, digest, output, splits):
                         task = tasks[key["case_id"]]
                         problem = visible_input(corpus, task)
                         def public_check(source):
-                            return check(runtime,source.encode(),problem["function"],problem["visible_example"])
+                            return public_result(runtime, source, problem["function"], problem["visible_example"])
                         try:
                             run = act(key["variant"],key["seed"],problem,model,public_check,
                                       description["budget_values"],monitor)

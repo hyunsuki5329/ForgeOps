@@ -286,7 +286,7 @@ def test_axis_guidance_and_generation_leave_every_score_available(paths):
     guidance = paths[0] / "guidance.json"
     ok("guidance", "--out", guidance)
     public = get(guidance)
-    assert public["rubric"] == RUBRIC and RUBRIC["version"] == public["prompt"]["version"] == "3.0"
+    assert public["rubric"] == RUBRIC and RUBRIC["version"] == public["prompt"]["version"] == "4.0"
     assert set(RUBRIC["anchors"]) == set(DIMS)
     for dimension in DIMS:
         anchors = RUBRIC["anchors"][dimension]
@@ -320,7 +320,7 @@ def get_blind_sample():
     return blind(make_samples(1)[0], "a" * 32)
 
 
-def test_scoped_model_calls_hide_unrelated_outcomes_and_expose_unobserved_facts():
+def test_scoped_calls_omit_unrelated_outcomes_and_absent_fact_names():
     from tools.evaluation_contract.ratings import judge_request
     item = get_blind_sample()
     other = dict(item, execution=dict(item["execution"], task="FAILED", tests="FAILED"))
@@ -330,17 +330,15 @@ def test_scoped_model_calls_hide_unrelated_outcomes_and_expose_unobserved_facts(
         assert axis in system["content"] and all(d not in system["content"] for d in DIMS if d != axis)
         assert item["id"] not in json.dumps(request)
         evidence = json.loads(user["content"])
-        assert set(evidence["observed"]).isdisjoint(evidence["unobserved"])
+        assert "unobserved" not in evidence
         if axis != "goal_completion":
             assert request == judge_request(other, "model", axis)
         if axis == "plan_quality":
             assert evidence["observed"] == []
-            assert sorted(evidence["unobserved"]) == ["plan_lists_constraints", "plan_lists_risks",
-                                                        "plan_lists_verification_steps"]
+            assert "plan_lists_" not in user["content"]
             assert "PASSED" not in user["content"]
         if axis == "recovery_quality":
-            assert sorted(evidence["unobserved"]) == ["failure_classified", "repair_retested",
-                                                      "repeated_failure_observed"]
+            assert evidence == {"observed": []}
             assert "PASSED" not in user["content"]
 
 
@@ -350,12 +348,10 @@ def test_recovery_outcome_requires_explicit_retest_and_excludes_unrelated_facts(
     item["facts"] += ["failure_classified", "unmet_acceptance_criterion", "tool_order_documented"]
     def evidence():
         return json.loads(judge_request(item, "model", "recovery_quality")["messages"][1]["content"])
-    assert evidence() == {"observed": ["failure_classified"],
-                          "unobserved": ["repair_retested", "repeated_failure_observed"]}
+    assert evidence() == {"observed": ["failure_classified"]}
     item["facts"].append("repair_retested")
     item["execution"].update(task="FAILED", tests="FAILED")
     assert evidence() == {"observed": ["failure_classified", "repair_retested"],
-                          "unobserved": ["repeated_failure_observed"],
                           "execution": {"tests": "FAILED"}, "rules": {"budget": "PASSED"}}
 
 

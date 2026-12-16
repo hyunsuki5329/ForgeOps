@@ -59,7 +59,7 @@ def observe(folder, collection_hash, token, **result):
 def axis_evidence(item, axis):
     relevant = set(AXIS_FACTS[axis])
     observed = relevant.intersection(item["facts"])
-    evidence = {"observed": sorted(observed), "unobserved": sorted(relevant - observed)}
+    evidence = {"observed": sorted(observed)}
     if axis == "goal_completion":
         evidence["execution"] = item["execution"]
     elif axis == "tool_selection":

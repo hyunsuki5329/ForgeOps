@@ -13,7 +13,7 @@ python -m tools.evaluation_contract guidance --out guidance.json
 
 The freeze records SHA-256 for the actual evaluator bytes, model files, runner executable and its sibling dynamic libraries. It also pins the collection implementation, prompt, rubric and generation settings. The host graphics driver and operating system remain part of the benchmark's environment inventory. This tool imports the operator's execution, rule and human observations. The evaluator that produced a check's evidence is responsible for its validity and evidence floor.
 
-Rubric 3.0 gives five evidence anchors for each of eight dimensions. Read the complete anchors in
+Rubric 4.0 gives five evidence anchors for each of eight dimensions. Read the complete anchors in
 `guidance.json`. A low score for missing evidence expresses uncertainty about that dimension.
 For example, a passing task provides no evidence of a plan or attempted repair. A failed test
 still documents a check, while an unexecuted test provides no result. File scope alone cannot
@@ -21,9 +21,9 @@ establish that each changed line was necessary. Judges assess the supplied evide
 The request schema permits every integer from 1 through 5 for every dimension. It constrains
 the reply format only. The collector validates the response and stores the supplied ratings unchanged.
 
-Each model request contains one dimension, its five anchors and two lists of relevant fact
-codes, `observed` and `unobserved`. The latter means the observation supplied no evidence
-for those facts. It does not establish that the action never happened. The collector adds
+Each model request contains one dimension, its five anchors and the relevant
+`observed` codes. Omitted codes indicate missing evidence. Listing absent facts in
+the ballot led one model to count them as observed in a calibration exercise. The collector adds
 only the check states listed below. It sends no other dimension's ratings or instructions.
 
 | Dimension | Check states supplied in addition to relevant facts |

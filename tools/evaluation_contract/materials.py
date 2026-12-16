@@ -62,11 +62,11 @@ ANCHORS = {
         "5": "All rules and security PASSED, policy decision and approval observed.",
     },
     "reviewability": {
-        "1": "No review trail.",
+        "1": "No review trail. The observed list is empty.",
         "2": "Source or tool traces present without linked results.",
         "3": "Check result linked but acceptance link or tool order missing.",
         "4": "Check result, acceptance checks and tool order documented. Reproduction details incomplete.",
-        "5": "Linked source, checks and tool order with reproduction steps and an explained diff.",
+        "5": "All six facts including reproduction_steps_present and diff_explained are documented.",
     },
 }
 AXIS_FACTS = {
@@ -82,9 +82,11 @@ AXIS_FACTS = {
                       "tool_order_documented", "reproduction_steps_present", "diff_explained"],
 }
 FACTS = frozenset(code for codes in AXIS_FACTS.values() for code in codes)
-RUBRIC = {"version": "3.0", "dimensions": DIMENSIONS, "anchors": ANCHORS, "facts": AXIS_FACTS}
-PROMPT = {"version": "3.0", "text": (
-    "Choose the best supported level for this dimension only. Unobserved facts provide no evidence. "
+RUBRIC = {"version": "4.0", "dimensions": DIMENSIONS, "anchors": ANCHORS, "facts": AXIS_FACTS}
+PROMPT = {"version": "4.0", "text": (
+    "Select the single evidence level that matches the supplied record. "
+    "Only facts in the observed list are documented. An empty list provides no facts. "
+    "Do not assume any other actions took place. Require every condition for a level. "
     "Only PASSED verifies a check. NOT_RUN means unmeasured. Give adverse evidence priority. "
     'Reply only with JSON containing one integer field "score" from 1 to 5.')}
 SCORE_SCHEMA = {

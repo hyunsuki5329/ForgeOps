@@ -12,8 +12,16 @@ class RecoveryPolicy:
         self.max_repairs = max_repairs
         self.trees = set()
         self.hypotheses = set()
+        self.initial_hypothesis = None
         self.signatures = set()
         self.awaiting_candidate = False
+
+    def register_initial_hypothesis(self, hypothesis):
+        """A supplied initial guess is not itself a repair attempt."""
+        if (self.initial_hypothesis is not None or self.signatures or not isinstance(hypothesis, str)
+                or not hypothesis.strip() or len(hypothesis) > 2048):
+            raise LocalPatchError("REPAIR_PROPOSAL_INVALID")
+        self.initial_hypothesis = " ".join(hypothesis.casefold().split())
 
     def register_tree(self, tree_id):
         if not isinstance(tree_id, str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", tree_id):
@@ -38,7 +46,7 @@ class RecoveryPolicy:
         normalized = " ".join(hypothesis.casefold().split())
         if tree_id in self.trees:
             raise LocalPatchError("NO_PROGRESS")
-        if normalized in self.hypotheses:
+        if normalized == self.initial_hypothesis or normalized in self.hypotheses:
             raise LocalPatchError("REPEATED_HYPOTHESIS")
         self.register_tree(tree_id)
         self.hypotheses.add(normalized)

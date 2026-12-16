@@ -51,11 +51,46 @@ def check_contract_budget(corpus, task, budget):
     contract = (corpus / task["contract_path"]).read_bytes()
     if hashlib.sha256(contract).hexdigest() != task["contract_sha256"]:
         raise ValueError("product contract changed")
-    limits = json.loads(contract)["budget"]
+    contract = json.loads(contract)
+    limits = contract["budget"]
     fields = {"seconds": "max_runtime_seconds", "repairs": "max_repair_attempts",
               "actions": "max_tool_calls", "commands": "max_shell_commands"}
     if any(budget[key] > limits[field] for key, field in fields.items()):
         raise ValueError("agent budget exceeds product task contract")
+    return contract
+
+
+def dataset_identities(corpus, manifest, budget, implementation, wasi_profile):
+    from tools.benchmark_corpus.combined import DATASET_ID as combined_id
+
+    dataset = manifest["dataset_id"]
+    if dataset not in ("quixbugs-python-json-v1", combined_id):
+        raise ValueError("unsupported dataset")
+    profiles = {"quixbugs": "quixbugs-visible-and-operator/1",
+                "humanevalpack": "humanevalpack-visible-and-operator/1"}
+    seen = set()
+    for task in manifest["tasks"]:
+        contract = check_contract_budget(corpus, task, budget)
+        if dataset == combined_id:
+            family = task["task_id"].partition("-")[0]
+            if family not in profiles or contract["verification_policy"]["profile_id"] != profiles[family]:
+                raise ValueError("task verification profile does not match dataset")
+            seen.add(family)
+
+    # The evaluator SHA is the judge's exact byte identity. The verification
+    # profile additionally identifies which task families use that evaluator.
+    evaluator_sha = manifest["evaluator_sha256"]
+    inputs = [evaluator_sha, wasi_profile, implementation]
+    if dataset == combined_id:
+        if seen != set(profiles):
+            raise ValueError("combined verification profile requires both task families")
+        evaluator_version = "calibrated-quixbugs-humanevalpack-v1"
+        profile_version = "quixbugs-humanevalpack-visible-and-operator/1"
+        inputs.append(profiles)
+    else:
+        evaluator_version = "calibrated-quixbugs-v1"
+        profile_version = profiles["quixbugs"]
+    return {"version": evaluator_version, "sha256": evaluator_sha}, identity(profile_version, inputs)
 
 
 def describe(config, corpus):
@@ -72,8 +107,9 @@ def describe(config, corpus):
     if set(config) - {"model", "server", "archive", "budget"}:
         raise ValueError("unknown configuration option")
     budget = trial_budget(config.get("budget", {}), WASI_PROFILE["wall_seconds"])
-    runtime = model_identity(config)
     implementation = {p.name:source_hash(p) for p in sorted(Path(__file__).parent.glob("*.py"))}
+    evaluator, profile = dataset_identities(corpus, manifest, budget, implementation, WASI_PROFILE)
+    runtime = model_identity(config)
     product = {m.__name__:source_hash(m.__file__) for m in (diagnosis,recovery_policy,surface_policy)}
     policy = {"sources":product, "runner":implementation, "public_prompt":SYSTEM}
     cases = [{"id":t["task_id"],"split":t["split"],"task_type":t["task_type"],"risk_stratum":t["risk"],
@@ -81,13 +117,12 @@ def describe(config, corpus):
               "visible_input_sha256":t["problem_sha256"]} for t in manifest["tasks"]]
     frozen = {
         "dataset":{"version":manifest["dataset_id"],"sha256":manifest["dataset_sha256"]},
-        "evaluator":{"version":"calibrated-quixbugs-v1","sha256":manifest["evaluator_sha256"]},
+        "evaluator":evaluator,
         "model":identity("qwen2.5-coder-7b-instruct-q4_k_m + llama.cpp/Vulkan",runtime),
         "image":identity("CPython-WASI",WASI_PROFILE),
         "tool_schema":identity("visible-agent-actions/1",SCHEMA),
         "policy":identity("visible-agent-policy/1",policy),
-        "verification_profile":identity("quixbugs-visible-and-operator/1",
-                                         [manifest["evaluator_sha256"],WASI_PROFILE,implementation]),
+        "verification_profile":profile,
         "budget":identity("bounded-local-inference/1",budget),
         "variants":{arm:identity(arm, [arm,policy]) for arm in ARMS}, "cases":cases,
     }

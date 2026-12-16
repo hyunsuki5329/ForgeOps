@@ -20,6 +20,15 @@ Run from the checkout root. `describe` verifies the public inventory, corpus has
 python -m tools.benchmark_trials describe --config CONFIG.json --corpus CORPUS --out description.json
 ```
 
+The audited dataset determines both registration labels. Preflight compares each requested budget to its Product Task Contract before hashing the model. Every case retains the audited snapshot and contract hashes.
+
+| Dataset | Evaluator | Verification profile |
+| --- | --- | --- |
+| `quixbugs-python-json-v1` | `calibrated-quixbugs-v1` | `quixbugs-visible-and-operator/1` |
+| `quixbugs-humanevalpack-python-v1` | `calibrated-quixbugs-humanevalpack-v1` | `quixbugs-humanevalpack-visible-and-operator/1` |
+
+Both evaluator labels retain the corpus evaluator SHA-256 so that the independent judge can verify the same bytes. QuixBugs-only registration keeps the original verification digest inputs of evaluator SHA-256, WASI profile and runner source hashes. Combined registration additionally binds the mapping from each task family to its own verification profile. Both families must be present. An unknown dataset or a mismatched contract blocks registration. Runner source changes require a new lock even when the labels stay the same. Reproduce earlier pilot locks using their recorded revision.
+
 Use the exact `plan_fields` object in the description as the starting plan. Add the frozen judge and rubric identities, five or more distinct integer repeat seeds from 0 through 2147483646 and prospective planning assumptions per [VG-018](../benchmark/README.md). Archive the description, plan, approved code revision and [judge freeze](../evaluation_contract/README.md). Python source hashes normalize CRLF to LF. Binary files and problem inputs use the exact bytes. Freeze once and retain the printed digest independently before running any registered cases.
 
 ```text

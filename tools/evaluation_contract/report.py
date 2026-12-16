@@ -2,9 +2,28 @@
 import re
 
 from .agreement import agreement
-from .ratings import judge_request, model_source, scores
+from .materials import DIMENSIONS
+from .ratings import MODEL_ALIAS, ballot_result, judge_request, model_source, score, scores
 from .storage import digest, fields, file_digest, publish, read, require, unseal
 from .study import ROLES, STATUSES, blind, check_packet, checked_freeze
+
+
+def verify_axes(axes, ballot):
+    fields(axes, DIMENSIONS)
+    for axis, receipt in axes.items():
+        failed = "reason" in receipt
+        fields(receipt, ("request_sha256", "response_sha256", "reason" if failed else "score"))
+        request = judge_request(ballot, MODEL_ALIAS, axis)
+        require(receipt["request_sha256"] == digest(request), "recorded judge request mismatch")
+        response = receipt["response_sha256"]
+        if not failed or response is not None:
+            require(isinstance(response, str) and re.fullmatch("[a-f0-9]{64}", response),
+                    "invalid response digest")
+        if failed:
+            require(isinstance(receipt["reason"], str) and receipt["reason"], "missing failure reason")
+        else:
+            score(receipt["score"])
+    return ballot_result(axes)
 
 
 def load_collection(folder, expected, frozen, packet):
@@ -41,14 +60,12 @@ def load_collection(folder, expected, frozen, packet):
             session_failure = item
             continue
         if source["kind"] == "local_model":
-            base.update(("request_sha256", "response_sha256"))
-            request = judge_request(items[token], "local-rubric-judge")
-            require(item.get("request_sha256") == digest(request), "recorded judge request mismatch")
+            base.add("axes")
+            result = verify_axes(item["axes"], items[token])
+            require(all(item.get(k) == v for k, v in result.items()), "axis results differ from ballot")
         if item.get("status") == "RATED":
             fields(item, base | {"scores"})
             scores(item["scores"])
-            if source["kind"] == "local_model":
-                require(re.fullmatch("[a-f0-9]{64}", item["response_sha256"]), "missing response digest")
         else:
             fields(item, base | {"reason"})
             require(item.get("status") == "FAILED" and item.get("reason"), "invalid rating observation")

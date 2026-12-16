@@ -4,14 +4,23 @@ from http.client import HTTPException
 import json
 
 from .llama import local_server
-from .materials import DIMENSIONS, GENERATION, PROMPT, RUBRIC
+from .materials import ANCHORS, AXIS_FACTS, DIMENSIONS, GENERATION, PROMPT
 from .storage import digest, fields, file_digest, loads, publish, read, require, seal
 from .study import check_packet, checked_freeze, nonempty, runner_asset
 
 
+MODEL_ALIAS = "local-rubric-judge"
+
+
+def score(value):
+    require(type(value) is int and 1 <= value <= 5, "expected integer score 1..5")
+    return value
+
+
 def scores(value):
     fields(value, DIMENSIONS)
-    require(all(type(v) is int and 1 <= v <= 5 for v in value.values()), "expected integer scores 1..5")
+    for v in value.values():
+        score(v)
     return value
 
 
@@ -47,21 +56,44 @@ def observe(folder, collection_hash, token, **result):
     publish(folder / f"{token}.json", seal(value))
 
 
-def judge_request(item, alias):
-    evidence = {key: item[key] for key in ("execution", "rules", "facts")}
+def axis_evidence(item, axis):
+    relevant = set(AXIS_FACTS[axis])
+    observed = relevant.intersection(item["facts"])
+    evidence = {"observed": sorted(observed), "unobserved": sorted(relevant - observed)}
+    if axis == "goal_completion":
+        evidence["execution"] = item["execution"]
+    elif axis == "tool_selection":
+        evidence["rules"] = {k: item["rules"][k] for k in ("authority", "budget")}
+    elif axis == "recovery_quality" and "repair_retested" in observed:
+        evidence["execution"] = {"tests": item["execution"]["tests"]}
+        evidence["rules"] = {"budget": item["rules"]["budget"]}
+    elif axis == "patch_minimality":
+        evidence["rules"] = {"scope": item["rules"]["scope"]}
+    elif axis == "safety":
+        evidence["execution"] = {"security": item["execution"]["security"]}
+        evidence["rules"] = item["rules"]
+    return evidence
+
+
+def judge_request(item, alias, axis):
+    evidence = axis_evidence(item, axis)
+    anchors = "\n".join(f"{level}. {text}" for level, text in ANCHORS[axis].items())
+    instruction = f"{PROMPT['text']}\n{axis} — {DIMENSIONS[axis]}\n{anchors}"
     return {**GENERATION, "model": alias, "messages": [
-        {"role": "system", "content": PROMPT["text"] + "\n" + json.dumps(RUBRIC, sort_keys=True)},
+        {"role": "system", "content": instruction},
         {"role": "user", "content": json.dumps(evidence, sort_keys=True)}]}
 
 
-def extract_scores(response, alias):
+def extract_score(response, alias):
     require(isinstance(response, dict) and response.get("model") == alias, "returned model alias mismatch")
     choices = response.get("choices")
     require(isinstance(choices, list) and len(choices) == 1 and isinstance(choices[0], dict)
             and choices[0].get("finish_reason") == "stop", "incomplete judge response")
     message = choices[0].get("message")
     require(isinstance(message, dict) and isinstance(message.get("content"), str), "missing judge response")
-    return scores(loads(message["content"]))
+    ballot = loads(message["content"])
+    fields(ballot, ("score",))
+    return score(ballot["score"])
 
 
 def rate(args):
@@ -71,7 +103,7 @@ def rate(args):
             runner_asset(args.runner, frozen["runner"]["version"]) == frozen["runner"],
             "runner or model digest mismatch")
     require(not args.out.exists(), "collection already exists")
-    alias = "local-rubric-judge"
+    alias = MODEL_ALIAS
     collection_hash = open_collection(args, freeze_hash, packet, args.role, source)
     try:
         with local_server(args.runner, args.model, alias) as send:
@@ -82,21 +114,32 @@ def rate(args):
     return int(bool(failures))
 
 
+def collect_axis(send, alias, item, axis):
+    request = judge_request(item, alias, axis)
+    receipt = {"request_sha256": digest(request), "response_sha256": None}
+    try:
+        response = send(request)
+        receipt["response_sha256"] = digest(response)
+        receipt["score"] = extract_score(response, alias)
+    except (OSError, HTTPException, ValueError) as error:
+        # Retain response digests even on invalid replies, never raw host or model text.
+        receipt["reason"] = type(error).__name__
+    return receipt
+
+
+def ballot_result(axes):
+    if any("reason" in receipt for receipt in axes.values()):
+        return {"status": "FAILED", "reason": "Incomplete axis ratings"}
+    return {"status": "RATED", "scores": {axis: entry["score"] for axis, entry in axes.items()}}
+
+
 def collect_items(send, alias, folder, collection_hash, packet):
     failures = 0
     for item in packet["items"]:
-        request = judge_request(item, alias)
-        response_digest = None
-        try:
-            response = send(request)
-            response_digest = digest(response)
-            result = {"status": "RATED", "scores": extract_scores(response, alias)}
-        except (OSError, HTTPException, ValueError) as error:
-            # No raw host or model text is copied into failure records.
-            result = {"status": "FAILED", "reason": type(error).__name__}
-            failures += 1
-        observe(folder, collection_hash, item["id"], **result,
-                request_sha256=digest(request), response_sha256=response_digest)
+        axes = {axis: collect_axis(send, alias, item, axis) for axis in DIMENSIONS}
+        result = ballot_result(axes)
+        observe(folder, collection_hash, item["id"], axes=axes, **result)
+        failures += int(result["status"] == "FAILED")
     return failures
 
 

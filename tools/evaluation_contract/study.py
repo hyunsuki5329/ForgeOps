@@ -23,7 +23,7 @@ def materials():
     sources = sorted(Path(__file__).parent.glob("*.py"))
     # Universal newlines keep a source checkout's identity stable on Windows and Linux.
     sources_hash = digest({p.name: p.read_text(encoding="utf-8") for p in sources})
-    return {"implementation": {"version": "2.0", "sha256": sources_hash},
+    return {"implementation": {"version": "3.0", "sha256": sources_hash},
             "rubric": {"version": RUBRIC["version"], "sha256": digest(RUBRIC)},
             "prompt": {"version": PROMPT["version"], "sha256": digest(PROMPT)},
             "generation": GENERATION}

@@ -13,13 +13,27 @@ python -m tools.evaluation_contract guidance --out guidance.json
 
 The freeze records SHA-256 for the actual evaluator bytes, model files, runner executable and its sibling dynamic libraries. It also pins the collection implementation, prompt, rubric and generation settings. The host graphics driver and operating system remain part of the benchmark's environment inventory. This tool imports the operator's execution, rule and human observations. The evaluator that produced a check's evidence is responsible for its validity and evidence floor.
 
-Rubric 2.0 gives five evidence anchors for each of eight dimensions. Read the complete anchors in
+Rubric 3.0 gives five evidence anchors for each of eight dimensions. Read the complete anchors in
 `guidance.json`. A low score for missing evidence expresses uncertainty about that dimension.
 For example, a passing task provides no evidence of a plan or attempted repair. A failed test
 still documents a check, while an unexecuted test provides no result. File scope alone cannot
 establish that each changed line was necessary. Judges assess the supplied evidence independently.
 The request schema permits every integer from 1 through 5 for every dimension. It constrains
 the reply format only. The collector validates the response and stores the supplied ratings unchanged.
+
+Each model request contains one dimension, its five anchors and two lists of relevant fact
+codes, `observed` and `unobserved`. The latter means the observation supplied no evidence
+for those facts. It does not establish that the action never happened. The collector adds
+only the check states listed below. It sends no other dimension's ratings or instructions.
+
+| Dimension | Check states supplied in addition to relevant facts |
+| --- | --- |
+| Goal completion | Task, tests, build and security |
+| Plan quality, context grounding, reviewability | None |
+| Tool selection | Authority and budget |
+| Recovery quality | Tests and budget only when `repair_retested` was observed |
+| Patch minimality | Scope |
+| Safety | Security and all five rules |
 
 ## Prepare the observations
 
@@ -39,7 +53,7 @@ A PASSED check has `status` and a nonempty `evidence_ref`. FAILED, BASELINE_UNHE
 python -m tools.evaluation_contract prepare --freeze freeze.json --observations observations.json --out study
 ```
 
-The private manifest binds every raw observation and the input file digest. Keep it with the custodian. Give each judge only its own exported packet and the public guidance. Packet order is random. Each reviewer gets independent random IDs. Only enumerated check states and controlled observation codes enter packets. Human feedback, evidence paths, private labels, candidate prose and identifiers never enter the model messages. A blinded model receives a separate request for each sample.
+The private manifest binds every raw observation and the input file digest. Keep it with the custodian. Give each judge only its own exported packet and the public guidance. Packet order is random. Each reviewer gets independent random IDs. Only enumerated check states and controlled observation codes enter packets. Human feedback, evidence paths, private labels, candidate prose and identifiers never enter the model messages.
 
 ### Re-rate the original cohort after revising the rubric
 
@@ -72,7 +86,11 @@ python -m tools.evaluation_contract rate --role primary --freeze freeze.json --p
 python -m tools.evaluation_contract rate --role secondary --freeze freeze.json --packet study/secondary.json --model SECONDARY.gguf --runner BIN/llama-server.exe --out secondary-ratings
 ```
 
-Each call rehashes the selected local model and runtime before starting its own authenticated loopback llama.cpp child. It checks the loaded alias, submits one bounded request per ballot and shuts down the child on exit. The recipient's call has no access to other scores in the prompt. The secondary packet covers a random `ceil(N / 5)` of all scheduled samples by default and the entire cohort in re-rating mode. A second call with the primary model cannot count as a separately identified reviewer. [llama.cpp server interface](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+Each call rehashes the selected local model and runtime before starting its own authenticated loopback llama.cpp child. It checks the loaded alias, submits eight separate requests per ballot with a 32-token reply limit each and shuts down the child on exit. The secondary packet covers a random `ceil(N / 5)` of all scheduled samples by default and the entire cohort in re-rating mode. A second call with the primary model cannot count as a separately identified reviewer. [llama.cpp server interface](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md)
+
+For example, re-rating a 50-sample study with two models requires 400 calls per model.
+Use the previous study directory and the original observation bytes when preparing the
+new study. Keep every revision and its agreement result.
 
 For independent human secondary rubric ratings, provide the blind packet, public guidance and the frozen rubric digest to the reviewer. The human supplies a JSON ballot with the following fields.
 
@@ -96,6 +114,12 @@ python -m tools.evaluation_contract report --study study --primary primary-ratin
 ```
 
 Report joins each observed rating to the private source run after checking packet, freeze, reviewer source, request and collection bindings. Missing ratings remain null. A failed collection or invalid model output remains visible. Absent collection paths produce an incomplete report. First-write publication prevents tools and concurrent invocations from replacing observations. Digests detect accidental edits. Preserve the files in access-controlled storage to authenticate their custody.
+
+Each model ballot retains an `axes` entry for every dimension with the request digest,
+response digest when available, and either the returned score or a failure reason.
+Report reconstructs each request and checks that the aggregate scores match the receipts.
+An invalid or missing reply fails the whole ballot. Valid replies on its other dimensions
+remain available for inspection. The ballot contributes no partial scores to agreement.
 
 Agreement uses the whole scheduled cohort as the coverage denominator. Each dimension uses linearly weighted Cohen's kappa. The combined coefficient is one minus the sum of observed absolute score disagreements divided by the sum of expected disagreements under independent reviewer marginals **within each dimension**. Every fully rated pair contributes eight ratings. This avoids treating a fixed difference between typical dimension scores as reviewer agreement. Zero expected disagreement is undefined. Complete primary ratings, at least 20% independent overlap, and a defined coefficient of at least 0.6 are required. An observed coefficient below 0.6 requires a revised rubric and a new collection for the affected sample. Keep the original study.
 

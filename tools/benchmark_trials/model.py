@@ -30,8 +30,28 @@ def action_schema(verb, required=(), optional=()):
             "additionalProperties": False}
 
 
-SCHEMA = {"oneOf": [action_schema("inspect"), action_schema("check", optional=("source",)),
-                    action_schema("submit", required=("hypothesis", "source"))]}
+SUBMIT = action_schema("submit", required=("hypothesis", "source"))
+INSPECT = action_schema("inspect")
+CHECK = action_schema("check", optional=("source",))
+SCHEMA = {"oneOf": [SUBMIT, CHECK, INSPECT]}
+
+
+def next_schema(budget, monitor):
+    """Bound read-only turns equally in both arms. Only a submission changes the file."""
+    recent = []
+    for verb in reversed(monitor.dispatched):
+        if verb == "submit":
+            break
+        recent.append(verb)
+    # The caller already charged this turn. Leave room to verify a submission.
+    if (budget.usage["actions"] >= budget.limits["actions"]
+            or budget.usage["commands"] + 1 >= budget.limits["commands"]
+            or recent.count("check") >= 2):
+        return SUBMIT
+    choices = [SUBMIT, action_schema("check", required=("source",)) if "check" in recent else CHECK]
+    if "inspect" not in recent:
+        choices.append(INSPECT)
+    return {"oneOf": choices}
 
 
 def file_hash(path):
@@ -193,15 +213,20 @@ class LocalModel:
             raise Infrastructure("INVALID_TOKENIZER_RECEIPT")
         allowance = budget.reserve(len(tokens), CONTEXT)
         body = {"prompt":tokens, "n_predict":allowance, "seed":seed, "cache_prompt":False,
-                "stream":False, "stop":["<|im_end|>"], "json_schema":SCHEMA, **SAMPLING}
+                "stream":False, "stop":["<|im_end|>"], "json_schema":next_schema(budget, monitor), **SAMPLING}
         result = self.request("/completion", body, budget.deadline)
         generated = result.get("tokens_predicted")
-        if type(generated) is not int or not 0 <= generated <= allowance or result.get("truncated") is not False:
+        if type(generated) is not int or not 0 <= generated <= allowance:
             raise Infrastructure("INVALID_GENERATION_RECEIPT")
         budget.usage["generated_tokens"] += generated
         budget.usage["reserved_tokens"] = 0
+        if type(result.get("truncated")) is not bool:
+            raise Infrastructure("INVALID_GENERATION_RECEIPT")
         monitor.record("model_usage", {"seed":seed,"prompt_tokens":len(tokens),
-                       "generated_tokens":generated, "stop_type":result.get("stop_type")})
+                       "generated_tokens":generated, "stop_type":result.get("stop_type"),
+                       "truncated":result["truncated"]})
+        if result["truncated"]:
+            raise Infrastructure("MODEL_CONTEXT_TRUNCATED")
         if not isinstance(result.get("content"),str):
             raise Infrastructure("INVALID_GENERATION_RECEIPT")
         return result["content"]

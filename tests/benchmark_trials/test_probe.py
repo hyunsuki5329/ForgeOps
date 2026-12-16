@@ -61,7 +61,7 @@ class RegisteredProbe(unittest.TestCase):
             tasks.append({**case, "task_id": case["id"], "risk": case["risk_stratum"],
                           "function": "f", "input_path": path, "problem_sha256": code_hash(raw),
                           "contract_path": "contract.json", "contract_sha256": code_hash(contract)})
-        manifest = {"tasks": tasks, "dataset_id": "synthetic", "dataset_sha256": "a" * 64,
+        manifest = {"tasks": tasks, "dataset_id": "quixbugs-python-json-v1", "dataset_sha256": "a" * 64,
                     "evaluator_sha256": "b" * 64}
         self.enterContext(patch("tools.benchmark_corpus.evaluate.audit_corpus"))
         self.enterContext(patch("tools.benchmark_corpus.evaluate.load_manifest", return_value=manifest))

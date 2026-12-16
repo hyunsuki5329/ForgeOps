@@ -31,6 +31,14 @@ The split argument is mandatory. Use the same registered inputs and ledger with 
 
 ## What is matched
 
+For the third development iteration, both arms use the same generation constraints.
+Each revision allows one reread and two optional checks. A second check requires
+explicit source. The last action or the last remaining check slot is reserved
+for submission. The full arm still spends its own command budget on the baseline
+and submission checks. An unchanged request can reuse the full arm's result,
+but a submission is always verified independently. Run older registrations
+from their respective source commits.
+
 Both arms get identical visible problem bytes, system instructions, action schema, sampling parameters, immutable source, public example and ceilings. Each case and seed forms a pair. A seeded shuffle assigns pair and within-pair order before split filtering. Every slot starts with fresh messages. The model receives a tokenized ChatML prompt with caching disabled and a deterministic seed per turn.
 
 * `tool_only` can inspect, test the current file, test proposed replacements and iterate before submitting. It gets no automatic baseline or post-submission recovery.

@@ -1,0 +1,46 @@
+{
+  "source_commit": "074e0ba68c54f2001b63ff70bc856bfa89debf6b",
+  "workflow": "https://github.com/hyunsuki5329/ForgeOps/actions/runs/49215330171",
+  "validated_at": "2026-12-14T04:56:29Z",
+  "commands": [
+    {
+      "command_id": "failure-classification",
+      "evidence_tier": "E2",
+      "gate_id": "VG-016",
+      "modules": {
+        "test_failure_diagnosis": 3
+      },
+      "observed_at": "2026-12-14T04:54:59Z",
+      "profile_id": "forgeops-recovery",
+      "status": "PASSED",
+      "summary": {
+        "failed": 0,
+        "missing": 0,
+        "passed": 3,
+        "skipped": 0,
+        "total": 3
+      }
+    },
+    {
+      "command_id": "bounded-repair",
+      "evidence_tier": "E2",
+      "gate_id": "VG-016",
+      "modules": {
+        "test_linux_recovery": 1,
+        "test_recovery": 6,
+        "test_recovery_policy": 1,
+        "test_repair_proposal": 2
+      },
+      "observed_at": "2026-12-14T04:55:09Z",
+      "profile_id": "forgeops-recovery",
+      "status": "PASSED",
+      "summary": {
+        "failed": 0,
+        "missing": 0,
+        "passed": 10,
+        "skipped": 0,
+        "total": 10
+      }
+    }
+  ]
+}

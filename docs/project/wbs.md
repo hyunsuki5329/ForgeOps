@@ -173,6 +173,20 @@ WBS-031 공개 패키지 · [Linux 실행 `c2f794d`](https://github.com/hyunsuki
 
 ### WBS-033 개발 및 검증 순서
 
+<a id="recovery-checks"></a>
+
+2026-12-14 UTC에 [보호된 main 검사](https://github.com/hyunsuki5329/ForgeOps/actions/runs/49215330171)에서 `074e0ba68c54f2001b63ff70bc856bfa89debf6b`의 실패 분류 3/3과 제한된 복구 10/10이 통과했다. 누락·건너뜀은 모두 0건이다. [VG-016 원본 명령 결과](../../artifacts/verification/vg-016-recovery-result.json)를 재현하려면 Linux에서 rootless Podman을 준비하고 저장소 루트에서 실행한다.
+
+```sh
+podman pull "$(python3 -c 'from tools.patch_verification.container import IMAGE; print(IMAGE)')"
+python3 -m tools.patch_verification.verify_recovery failure-classification
+FORGEOPS_LINUX_PATCH_TESTS=1 python3 -m tools.patch_verification.verify_recovery bounded-repair
+```
+
+[첫 개발용 파일럿](../../artifacts/benchmark/quixbugs-dev-v1/README.md)은 `f79b1a7`에서 50회 실행했다. ForgeOps에서 같은 예시 문자열을 반복 검사해 예산을 소진한 11건이 있었다. [평가 입력 변환기](../../tools/benchmark_review/README.md) `6bf092a`로 다시 추출한 50건의 해시는 최초 심사 입력과 일치했다. 두 모델의 일치도가 0.6 미만이므로 채점 기준을 수정하고 다시 심사한다. 본 실험은 독립 과제와 보안 대조군을 갖춘 조건으로 새로 등록한다.
+
+2026-12-17에 [2차 실험](../../artifacts/benchmark/quixbugs-dev-v2/README.md) `35a07dc`과 [3차 실험](../../artifacts/benchmark/quixbugs-dev-v3/README.md) `d5748f9`의 개발용 원장을 확인했다. 각 링크의 등록 커밋에서 `python -m tools.benchmark_trials run` 명령을 재현한다. 두 방식에 같은 반복 제한을 적용한 결과 행동 횟수 소진은 23건에서 0건으로 줄었다. ForgeOps의 성공은 12/25, 단순 에이전트는 9/25였다. 기존 검사 회귀가 16/75 대 3/75로 늘었다. 다음 검증에서는 공개 예제의 실패 근거와 첫 가설 재사용을 점검하고 중단된 후보를 계속 집계한다. 개발용 150회는 본 실험의 독립 표본에서 제외한다.
+
 복구 기능은 [PR #39](https://github.com/hyunsuki5329/ForgeOps/pull/39)의 `4f209f4e8e5778046ac04d560147db6fc2910fe2`에서 검증했다. [Linux 실행 기록](https://github.com/hyunsuki5329/ForgeOps/actions/runs/48986774347)에서 `python -m tools.check`와 아래 3건이 통과했다. 실제 검사 실패와 취소, 고정된 로컬 응답으로 한 차례 수정한 뒤 독립 검사와 정리까지 확인했다. 모델의 개선 효과는 반복 실험에서 판정한다.
 
 ```sh

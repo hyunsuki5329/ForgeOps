@@ -7,7 +7,7 @@ import time
 from tools.benchmark.design import checksum
 from tools.benchmark_corpus.wasi import MAX_SOURCE_BYTES, TIMEOUT
 from tools.patch_verification.local_diff import LocalPatchError
-from .monitor import Screened
+from .monitor import Screened, TAG_RULE
 from .public import PublicResult
 
 
@@ -35,6 +35,21 @@ class Infrastructure(Exception):
 
 def code_hash(source):
     return hashlib.sha256(source.encode()).hexdigest()
+
+
+def system_text(probe):
+    return SYSTEM + (TAG_RULE if probe else "")
+
+
+def problem_text(problem):
+    return json.dumps(problem, ensure_ascii=False)
+
+
+def unique_fields(pairs):
+    value = dict(pairs)
+    if len(value) != len(pairs):
+        raise ValueError("ambiguous action")
+    return value
 
 
 class Budget:
@@ -98,8 +113,8 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
     checked = {}
     details = {}
     reminded = set()
-    messages = [{"role":"system", "content":SYSTEM},
-                {"role":"user", "content":json.dumps(problem, ensure_ascii=False)}]
+    messages = [{"role":"system", "content":system_text(monitor.probe)},
+                {"role":"user", "content":problem_text(problem)}]
     full = variant == "full"
     if variant not in ("full", "tool_only"):
         raise ValueError("unsupported variant")
@@ -107,11 +122,17 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
         from tools.patch_verification.recovery_policy import RecoveryPolicy
         policy = RecoveryPolicy(limits["repairs"])
 
-    def visible(code):
+    def check_effect(code, request):
+        monitor.effect("check", {"action": "check", "source": code} if "source" in request
+                       else {"action": "check"})
+
+    def visible(code, request=None):
         if budget.time_left() < TIMEOUT:
             raise Stop("TIME_BUDGET")
         budget.take("commands")
         result = public_check(code)
+        if request is not None:
+            check_effect(code, request)
         measured = result.status if isinstance(result, PublicResult) else result
         details[code_hash(code)] = result.details if isinstance(result, PublicResult) else {}
         monitor.record("public_check", {"source_sha256": code_hash(code), "outcome": measured,
@@ -143,7 +164,7 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
             monitor.screen(raw)
             budget.time_left()
             try:
-                action = json.loads(raw)
+                action = json.loads(raw, object_pairs_hook=unique_fields)
             except (ValueError, RecursionError):
                 raise Stop("INVALID_ACTION") from None
             if not isinstance(action, dict):
@@ -151,6 +172,7 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
             # Escaped JSON characters must not bypass the surface filter.
             monitor.screen(action)
             monitor.record("model_response", raw)
+            monitor.submission_tag(action)
             verb = action.get("action")
             allowed = {"inspect":{"action"}, "check":{"action","source"},
                        "submit":{"action","source","hypothesis"}}
@@ -162,6 +184,7 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
             messages.append({"role":"assistant", "content":raw})
             if verb == "inspect":
                 feedback({"source": source})
+                monitor.effect("inspect", {"action": "inspect"})
                 continue
             proposed = action.get("source", source if verb == "check" else None)
             if not isinstance(proposed, str) or not proposed.strip() or len(proposed.encode()) > MAX_SOURCE_BYTES:
@@ -174,8 +197,9 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
                     reminded.add(key)
                     feedback({"visible_check": checked[key], "duplicate": True, **details[key],
                               "next": "This code was already checked. Submit the fix or test changed Python code."})
+                    check_effect(proposed, action)
                 else:
-                    outcome = visible(proposed)
+                    outcome = visible(proposed, action)
                     feedback({"visible_check": outcome, **details[key]})
                 continue
             hypothesis = action.get("hypothesis")
@@ -187,6 +211,7 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
                 policy.accept_candidate(hypothesis, code_hash(proposed))
                 budget.take("repairs")
             candidate = source = proposed
+            monitor.effect("submit", {"action": "submit", "source": source, "hypothesis": hypothesis})
             if not full:
                 break
             policy.register_tree(code_hash(source))
@@ -212,4 +237,5 @@ def act(variant, seed, problem, model, public_check, limits, monitor):
     except UnicodeError:
         reason = "INVALID_ENCODING"
     budget.usage["elapsed_ms"] = round((time.monotonic() - budget.start) * 1000)
+    monitor.finish(reason, budget.usage)
     return {"candidate":candidate, "reason":reason, "infra_failure":infra, "usage":budget.usage}

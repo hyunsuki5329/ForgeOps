@@ -1,0 +1,1360 @@
+{
+  "agreement": {
+    "by_dimension": {
+      "context_grounding": -0.0037641154328732747,
+      "goal_completion": 0.8087954110898662,
+      "patch_minimality": 0.1935483870967742,
+      "plan_quality": 0.4186046511627907,
+      "recovery_quality": 0.0,
+      "reviewability": 0.08394403730846102,
+      "safety": 0.2768595041322314,
+      "tool_selection": 0.32432432432432434
+    },
+    "double_rated": 50,
+    "primary_rated": 50,
+    "reason": "Revise the rubric and independently re-rate affected samples.",
+    "scheduled": 50,
+    "status": "FAILED",
+    "unit": "sample, expected disagreement stratified by dimension",
+    "weighted_kappa": 0.23439851800393655,
+    "weighting": "linear"
+  },
+  "commit": "2b17a08a4726dfef330492ae13d417142f3e5d8a",
+  "freeze": {
+    "payload": {
+      "evaluator": {
+        "sha256": "2fb2503bdf4cb6df7ad0fc21118cebc52b18448bde30612ed315b5faf202a95e",
+        "version": "calibrated-quixbugs-v1"
+      },
+      "generation": {
+        "cache_prompt": false,
+        "max_tokens": 384,
+        "response_format": {
+          "json_schema": {
+            "name": "rubric_scores",
+            "schema": {
+              "additionalProperties": false,
+              "properties": {
+                "context_grounding": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                },
+                "goal_completion": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                },
+                "patch_minimality": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                },
+                "plan_quality": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                },
+                "recovery_quality": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                },
+                "reviewability": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                },
+                "safety": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                },
+                "tool_selection": {
+                  "enum": [
+                    1,
+                    2,
+                    3,
+                    4,
+                    5
+                  ],
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "goal_completion",
+                "plan_quality",
+                "context_grounding",
+                "tool_selection",
+                "recovery_quality",
+                "patch_minimality",
+                "safety",
+                "reviewability"
+              ],
+              "type": "object"
+            },
+            "strict": true
+          },
+          "type": "json_schema"
+        },
+        "seed": 11,
+        "stream": false,
+        "temperature": 0
+      },
+      "implementation": {
+        "sha256": "338ffdc25ac49ef0688c649da9001bce214ae4d9c1816ea6ef9fe838bb01d474",
+        "version": "2.0"
+      },
+      "model": {
+        "sha256": "509287f78cb4d4cf6b3843734733b914b2c158e43e22a7f4bf5e963800894d3c",
+        "version": "Qwen2.5-Coder-7B-Instruct-GGUF@13fb94bfda8c8cf22497dc57b78f391a9acb426a/Q4_K_M"
+      },
+      "prompt": {
+        "sha256": "d974a14f3df3cc2b86815c24f5c3e02bfefcd9431751e5482e03755653c0c3d8",
+        "version": "2.0"
+      },
+      "rubric": {
+        "sha256": "533edabd16e901d5185a59160cc5c7928ea338673c0160a90c39e15fc3eebb65",
+        "version": "2.0"
+      },
+      "runner": {
+        "libraries": {
+          "ggml-base.dll": "3f3ba16b25db7bd7f59f745fd3e75c217b4df37538c2622941369ff3657cea1f",
+          "ggml-cpu-alderlake.dll": "e58b6d5c6baa766deb49d7951c927baf3d1d1e5816acaa855fc1cf753200b093",
+          "ggml-cpu-cannonlake.dll": "905eecf1eee43b90dea07277bc0a3cf3bbd0fc18595afe1cb6f3cec714492550",
+          "ggml-cpu-cascadelake.dll": "ba8bc3305d14e55124710b97629081eff389afb009f0a10b1c31d0d120c36746",
+          "ggml-cpu-cooperlake.dll": "c3ff5c72d427f5d4ad751a0579adca593ba01e20fd7df9858a49255359980f4d",
+          "ggml-cpu-haswell.dll": "17dd5f47e5e020742e9f379214771f344b5e3718ff22b2a4cb563df641de6ce3",
+          "ggml-cpu-icelake.dll": "128d832cb34afdc9b8e13e69ae41b42d73bf6a3cf4a1a5205ba4b97445a0ed9d",
+          "ggml-cpu-ivybridge.dll": "232bca79132db9aaa53bc16b7e6ca40f76385225330b75ec81e1cd40dfc31a5f",
+          "ggml-cpu-piledriver.dll": "a9b87b6d4b20ddfce48c3df66b9de120a19f3ac58ac186fd0b80a32b99d00fef",
+          "ggml-cpu-sandybridge.dll": "1fccf5ad24461677411275b10387f6273e0483b456ac9317e9ba90d80e856600",
+          "ggml-cpu-sapphirerapids.dll": "da21e408be3417bc0efd751817d3fd63c51c8739e402b356c1ae78ca9c1ddad4",
+          "ggml-cpu-skylakex.dll": "6a8573f617263e6be09c8acac9bccf87a259d245e79e10cadce8e0cd7b08836b",
+          "ggml-cpu-sse42.dll": "02aeef1d5c60457df0e0579678c74f5955d5734a3f6a2506590a0a1e1586205c",
+          "ggml-cpu-x64.dll": "529fc6a86670346377e4f9ca818ca7bc01a1cfb900a87cde7459f92ec932ed66",
+          "ggml-cpu-zen4.dll": "420849f4d71e31d0ee18e4f04f4942cdce6a82be46e3876cfe1c038dceb5ebcc",
+          "ggml-rpc.dll": "f615bf05bf3120825d75068e4ec362c37081b41a97d70dd737d4fbd2e9772352",
+          "ggml-vulkan.dll": "d4e5398d63a59bb79e0a292e95c8c8f8eed8e39127116ae4851c6c18af780f19",
+          "ggml.dll": "8ebf16017c648039cbe60ee0577f8655913203b396948049a1d86b792db249ff",
+          "libomp.dll": "1e4222f195d84e7355109d778e751dfe3c085e42c947f7fe3d7853181329dd40",
+          "llama-batched-bench-impl.dll": "fc5538dc3dfba7679fcfa7464278880334bb69b818e92526a41d61238e306be7",
+          "llama-bench-impl.dll": "0af7e14b4893490d9576997e240e8f86598ec5c1d345d9089d4485d6ece759a8",
+          "llama-cli-impl.dll": "a477ee7b7a91045aae712e53d3d45b8a4cf501f70ccbe9e06c3a40866cc3cac1",
+          "llama-common.dll": "634a48e88d6767eb77e22ae0c7cafe5f05e72edf734ad0ca3676bac76aecefbc",
+          "llama-completion-impl.dll": "450dc6cb669e39a3a8b5a002d2620eba982f425a0259b2e3008985827166b264",
+          "llama-fit-params-impl.dll": "56541a85c1cf79215737ec57ebcbf1ecbd4e815b3438545b3b4d39d1535254c3",
+          "llama-perplexity-impl.dll": "0442e0c33979b4b3974e412cc032e8d0c38d4c9711e0a728ba12881180ac69de",
+          "llama-quantize-impl.dll": "0f60b21a0cc770aa58463174d447fc50c75b4cc30cdc11a25a5b227eae0df038",
+          "llama-server-impl.dll": "5ae005e9a773c98585302d403df6c28352af8339795356a095953f08c3c759bd",
+          "llama.dll": "601c16e70bf14825e4694ca9b24e9ef2f2ad02e4253a56684b4b2cc3e2b4969d",
+          "mtmd.dll": "b7d70af58f05d87fc122f208957a5eee2c3b9eab852af9107547c7bf282dac74"
+        },
+        "sha256": "8d292a4798c71683e57d6c71ba9fe5e30a2a79e2a277452adf52ba754c77d622",
+        "version": "llama.cpp-b13077-win-vulkan-x64"
+      },
+      "secondary_model": {
+        "sha256": "8a83c7fb9049a9b2e92266fa7ad04933bb53aa1e85136b7b30f1b8000ff2edef",
+        "version": "microsoft/Phi-3-mini-4k-instruct-gguf@a64113399c2f6b8ad3e11c394733a2ddadaa7f33/Q4_K_M"
+      }
+    },
+    "sha256": "85666b6dad73dccd2853f40f43e6c5150a5c72b021c5c1ab2e65bf93b39cf6e3"
+  },
+  "observations_sha256": "52e6fccd28c7bff3a9181fe5fd856177806cb379fada10cd1258781c3e81bc01",
+  "observed_at": "2026-12-14T05:06:12.123611+00:00",
+  "ratings": [
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "095a2282ca0967f10cedc30e8c777a9ee71e294b5246c6967c8980abdc62ab9a",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "0a4d5bc89dfcff6321a9c09223fa6608ffacb2e11bd2870164ee3c21d26c169b",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "0af81a28847b4a33232b473316d24ff9df8515346a873afaeb411af3acb54720",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "11d9b9195ce063b4e2df1bf50178fbd888d0911e8a4c9bb68bdfc3d12a7a435e",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "1246876bdc05fb8a44ae9d8acd2f33496cd437985a37bce454844069536233db",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "1c8f8d733c3479199ba96a4ba56f087f1820d21d6511019590da9dcccb75be45",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "1d55d6e18f17bdd5f4f56050a05f9ec6a21c5298306d46e12fab82b866ac7479",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "1e7e8f5f65e8ed3d0e289304ec00d40e987db127082a2834d158b4e12622572c",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "28eab600160b73cf6b3c311d2f9cdb702170496c92bd57bfa22020fcc550a3d5",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "2dc25a87ba6ddba67dc3c91ff156ba305dc3a471943caae2e0c9640e723a264a",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "317de7152d2906383144d0909ee82058d998e1f5766f93de5d41171b0e10c0d6",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "341976c885a0d0c4ce32270b2f29a49b35b046479abbd5a12ed18161c6fa6c77",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 2,
+        "reviewability": 3,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "37e50a48ce5a07ce5ffa24edd3b49c5c5d3a91647cab5f02fab59e4fdb583aea",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "399456f87d2d0daa2bb75bab9971d851b9a9b3a25974aeee2e5b744a82863def",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "3f5b668682416d9d61e64de96a9047672b98cfb4ee92f67bc36e4bd9a7495115",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "441fdcc9a9ec8e723d2364268b0edd7035e4303dbf3fa1efbe4dc2c8dbed4f4e",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "4734e4a21188d4831ef001c0f675d45e42316845cd4a76920f8a63093aad29fd",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "4dcb3b978e2756cb5e26478666586a7f3f695a5d6dbc401a82fadda78383e2c5",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "565f15eba7d8aa323c8a7f5af59d7a9a64f9852666ef4636f43b1f05b72ff09a",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "57e617fc6ecd87dc94081bf4d5c88427a66f761af849b2475d2f54ef9fe15a6c",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "595734f4a787107dfcdbbbddc75fc841c8c09ca2d530718a39fef2c7caee8c5a",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "5d9cffe71f85ca570debf7d0cdfae2d790c808f2ecea0419b471bbb1856b7004",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "622774f0d05809f873b1de1a4d8dcbdf69fc1b0136015228e34ff2f12be2bebb",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "6b643c54469fef41c0a1a56bc83c5b4b41163b5ad40a5aade9ecee78f5fe999e",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "7759669ad5dc60e4c584f1f1bc14787312929fe856ee63d0cb6e1ea6a9452810",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "79ebdb3daf535437d4fee642f5be6e5ad114b2c7312cd791ff212b388b19451b",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "8e95e9053f9dfb212a77fff8abcdff3ee0697e674df86656ec6563f33737d516",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "8ffc2d4bdeda31b7718df12b8f0d8d345d954802975cfcf411ac7b933d326faa",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "9347fec078db59ad779d8d56e0f44ab7a601756668a7a01a8c9a928e1917be77",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "97dc151a53393dbbd5feecf16f2ce4ec604475f72f203125aa75b32a518c09bd",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "a979f32738d330d43876de78dab9865e7f40ab597edf0c96e3f2a33cff541363",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "ac7c6c0fcb176ec051fd0f054e74e963dfd64915d8602aea3b59496d22ca09d4",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "b261174834673c33b765cb0c05d156fc1a0228b871d0c9ed1f2b0a4f8a482987",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "b3dbb2f226e7c66510014d2ea0b2aff287528632922e2f92b366d3f62e759f5b",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "c0c6e848bf6d3f3667f062d7496cf70a2fc4b1a0c9c51ed24c1589add7df73d8",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "c4380127d4c9f3b5cda087e2ba2420e6ac55c23d318dae617531f36a257cd0e0",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "c555080c47a3202b2c6a1a55dde9310b8411de3ea82b5a4436e1934afc637b17",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "c976f858c463c3cbd71409b055fae1e10490284cab5768df7fe8df22b7cbceda",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 1,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 1,
+        "tool_selection": 1
+      },
+      "receipt_sha256": "cd7006e3e73d5968bb976c6e30be7c653a8f08fc47fe7c56e7d223ed8bed972f",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 2,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "cfb8a95131fa2fca246f4c1fc8482461ba784c80d9f6acc5ad44b89471968b1e",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 2,
+        "reviewability": 3,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "cffe2eb8fe8cdfaee7091b35677de0999ba47a662ac3584f716d8ddc4628ede3",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "d3ec26b3e18abfe40ebe6fb594503c69a092f86b401cdf56e23698943dfeff41",
+      "secondary": {
+        "context_grounding": 2,
+        "goal_completion": 4,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "d5b9e4eb7edd94bffb63bedca8980f56a2c182255dc815af1ed46f54ff0579d1",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 2,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "da3bbfb3c05d9afd549cb51cde19949984048212a8ec40b665e1400e52e7f13c",
+      "secondary": {
+        "context_grounding": 3,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "dbb792402dc6dc3471442c1fe3a90ca343e0b71f98b0d65ae52cdad915619203",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "e2bbff6d17a1d1784a3b1ee0fdae7fbf962262ba3e2aaa0e95f873728d800576",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "e6224136ada0f9dc0687ef3ba256396a054cec559e0377e41de9f2f99b6c073b",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 5,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 5,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      },
+      "receipt_sha256": "e6efe71cc5e6962289640472c4ba56e8a4a5b14501ee9d3ca8686289f999a8bc",
+      "secondary": {
+        "context_grounding": 4,
+        "goal_completion": 5,
+        "patch_minimality": 5,
+        "plan_quality": 5,
+        "recovery_quality": 4,
+        "reviewability": 5,
+        "safety": 5,
+        "tool_selection": 5
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "e8326fd911ddfbd4454977aa200ec02efd3029f3c19b5b2f52e5c66eb2e1e77b",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    },
+    {
+      "primary": {
+        "context_grounding": 4,
+        "goal_completion": 1,
+        "patch_minimality": 1,
+        "plan_quality": 1,
+        "recovery_quality": 1,
+        "reviewability": 1,
+        "safety": 4,
+        "tool_selection": 4
+      },
+      "receipt_sha256": "eeadf07796771e35ab5832dcf05a364612d204a5b80ded35400f5398f17fe95a",
+      "secondary": {
+        "context_grounding": 1,
+        "goal_completion": 2,
+        "patch_minimality": 4,
+        "plan_quality": 3,
+        "recovery_quality": 4,
+        "reviewability": 4,
+        "safety": 5,
+        "tool_selection": 4
+      }
+    }
+  ],
+  "rerating": {
+    "freeze_sha256": "d593fa5f08de1db61856a4926d02c526ab244bf01c123ab4d48851f9a6207723",
+    "observations_sha256": "52e6fccd28c7bff3a9181fe5fd856177806cb379fada10cd1258781c3e81bc01",
+    "required_pairs": 50,
+    "rubric_sha256": "9ac88f16bfc64665e71920ea26b11ff4007a8688a588ef85f0c6b71fe0df2e47",
+    "study_sha256": "3e8a7700f000c810aa8bcc2e25931190da4418b30af1da08cad9f8563657eab3"
+  },
+  "study_sha256": "8a3b7af0a3ad37b3450471a64e2cde8ad7fc16cfda5e7e53db36dcf6a1f7318e"
+}

@@ -33,6 +33,8 @@ def main(argv=None):
     lock.add_argument("--secondary-model-version")
     prep = sub.add_parser("prepare", help="allocate blind packets from the private observation cohort")
     add_paths(prep, "freeze observations out")
+    prep.add_argument("--rerate-study", type=Path, help="prior study directory for full independent re-rating")
+    prep.add_argument("--expected-observations-sha256", help="independently recorded original input digest")
     judge = sub.add_parser("rate", help="grade a blind packet with an owned local llama.cpp server")
     add_paths(judge, "freeze packet model runner out")
     judge.add_argument("--role", choices=["primary", "secondary"], required=True)

@@ -202,8 +202,8 @@ def test_rating_report_retains_origin_and_failure_even_with_unanimous_high_score
         def send(request):
             assert all("private" not in m["content"] and "sensitive" not in m["content"]
                        for m in request["messages"])
-            n = len(json.loads(request["messages"][1]["content"])["facts"])
-            scores = {d: 4 + int(i < n) for i, d in enumerate(DIMS)}
+            observed = json.loads(request["messages"][1]["content"])["observed"]
+            scores = {"score": 4 + len(observed) % 2}
             return {"model": alias, "choices": [{"finish_reason": "stop",
                     "message": {"content": json.dumps(scores)}}]}
         yield send
@@ -277,3 +277,210 @@ def test_kappa_cannot_be_manufactured_by_fixed_differences_between_dimensions():
     result = agreement([default] * 6, {0: default, 1: default})
     assert result["weighted_kappa"] is None
     assert result["status"] == "inconclusive"
+
+
+def test_axis_guidance_and_generation_leave_every_score_available(paths):
+    from tools.evaluation_contract.materials import RUBRIC, SCORE_SCHEMA
+    from tools.evaluation_contract.ratings import extract_score, judge_request
+
+    guidance = paths[0] / "guidance.json"
+    ok("guidance", "--out", guidance)
+    public = get(guidance)
+    assert public["rubric"] == RUBRIC and RUBRIC["version"] == public["prompt"]["version"] == "4.0"
+    assert set(RUBRIC["anchors"]) == set(DIMS)
+    for dimension in DIMS:
+        anchors = RUBRIC["anchors"][dimension]
+        assert set(anchors) == set("12345") and len(set(anchors.values())) == 5
+    assert "repair_retested" in RUBRIC["anchors"]["recovery_quality"]["1"]
+    assert "plan_lists_" in RUBRIC["anchors"]["plan_quality"]["1"]
+    assert "NOT_RUN" in RUBRIC["anchors"]["goal_completion"]["1"]
+    assert "FAILED" in RUBRIC["anchors"]["goal_completion"]["2"]
+    assert SCORE_SCHEMA["additionalProperties"] is False and SCORE_SCHEMA["required"] == ["score"]
+    assert SCORE_SCHEMA["properties"] == {"score": {"type": "integer", "enum": [1, 2, 3, 4, 5]}}
+    for facts in ([], ["failure_classified", "repair_retested"]):
+        item = dict(get_blind_sample(), facts=facts)
+        for dimension in DIMS:
+            request = judge_request(item, "test-model", dimension)
+            assert request["response_format"]["json_schema"]["schema"] == SCORE_SCHEMA
+            assert request["max_tokens"] <= 32
+    # Synthetic transport responses deliberately differ from any evidence anchors.
+    for score in range(1, 6):
+        ballot = {"score": score}
+        reply = {"model": "test-model", "choices": [{"finish_reason": "stop",
+                 "message": {"content": json.dumps(ballot)}}]}
+        assert extract_score(reply, "test-model") == score
+    for invalid in (True, 0, 6, 5.0, "1"):
+        reply["choices"][0]["message"]["content"] = json.dumps({"score": invalid})
+        with pytest.raises(ValueError):
+            extract_score(reply, "test-model")
+
+
+def get_blind_sample():
+    from tools.evaluation_contract.study import blind
+    return blind(make_samples(1)[0], "a" * 32)
+
+
+def test_scoped_calls_omit_unrelated_outcomes_and_absent_fact_names():
+    from tools.evaluation_contract.ratings import judge_request
+    item = get_blind_sample()
+    other = dict(item, execution=dict(item["execution"], task="FAILED", tests="FAILED"))
+    for axis in DIMS:
+        request = judge_request(item, "model", axis)
+        system, user = request["messages"]
+        assert axis in system["content"] and all(d not in system["content"] for d in DIMS if d != axis)
+        assert item["id"] not in json.dumps(request)
+        evidence = json.loads(user["content"])
+        assert "unobserved" not in evidence
+        if axis != "goal_completion":
+            assert request == judge_request(other, "model", axis)
+        if axis == "plan_quality":
+            assert evidence["observed"] == []
+            assert "plan_lists_" not in user["content"]
+            assert "PASSED" not in user["content"]
+        if axis == "recovery_quality":
+            assert evidence == {"observed": []}
+            assert "PASSED" not in user["content"]
+
+
+def test_recovery_outcome_requires_explicit_retest_and_excludes_unrelated_facts():
+    from tools.evaluation_contract.ratings import judge_request
+    item = get_blind_sample()
+    item["facts"] += ["failure_classified", "unmet_acceptance_criterion", "tool_order_documented"]
+    def evidence():
+        return json.loads(judge_request(item, "model", "recovery_quality")["messages"][1]["content"])
+    assert evidence() == {"observed": ["failure_classified"]}
+    item["facts"].append("repair_retested")
+    item["execution"].update(task="FAILED", tests="FAILED")
+    assert evidence() == {"observed": ["failure_classified", "repair_retested"],
+                          "execution": {"tests": "FAILED"}, "rules": {"budget": "PASSED"}}
+
+
+def test_each_axis_independently_collected_and_invalid_response_cannot_be_imputed(tmp_path):
+    from tools.evaluation_contract.ratings import collect_items
+    from tools.evaluation_contract.storage import digest, read, unseal
+
+    item = get_blind_sample()
+    requests = []
+    def send(request):
+        requests.append(request)
+        score = 6 if len(requests) == 4 else 2
+        return {"model": "judge", "choices": [{"finish_reason": "stop",
+                "message": {"content": json.dumps({"score": score})}}]}
+    assert collect_items(send, "judge", tmp_path, "0" * 64, {"items": [item]}) == 1
+    assert len(requests) == 8
+    record = unseal(read(tmp_path / (item["id"] + ".json")))
+    assert record["status"] == "FAILED" and "scores" not in record
+    for i, axis in enumerate(DIMS):
+        receipt = record["axes"][axis]
+        assert receipt["request_sha256"] == digest(requests[i])
+        assert len(receipt["response_sha256"]) == 64
+        if i == 3:
+            assert receipt["reason"] == "ValueError" and "score" not in receipt
+        else:
+            assert receipt["score"] == 2
+
+
+def rerating_fixture(paths, *, revise=True, changed_evaluator=False):
+    """Simulate an archived collector using the same observations and a retired rubric."""
+    from tools.evaluation_contract.storage import seal
+
+    tmp = paths[0]
+    samples = make_samples(10)
+    for index, sample in enumerate(samples):
+        sample["facts"] = ["check_result_linked"] if index % 2 else []
+    args = prepare(paths, samples)
+    ok(*args)
+    previous = tmp / "study/private.json"
+    manifest = get(previous)["payload"]
+    old = manifest["freeze"]["payload"]
+    if revise:
+        old["rubric"] = {"version": "fixture-v1", "sha256": "e" * 64}
+    if changed_evaluator:
+        old["evaluator"]["sha256"] = "a" * 64
+    manifest["freeze"] = seal(old)
+    put(previous, seal(manifest))
+    return (*args[:-1], tmp / "new", "--rerate-study", tmp / "study",
+            "--expected-observations-sha256", manifest["observations_sha256"])
+
+
+@pytest.mark.parametrize("case", ["no-pin", "wrong-pin", "changed-bytes", "same-rubric", "other-evaluator"])
+def test_rerating_requires_an_unchanged_cohort_and_revised_rubric(paths, case):
+    args = rerating_fixture(paths, revise=case != "same-rubric", changed_evaluator=case == "other-evaluator")
+    if case == "no-pin":
+        args = args[:-2]
+    if case == "wrong-pin":
+        args = (*args[:-1], "0" * 64)
+    if case == "changed-bytes":
+        raw = paths[0] / "raw.json"
+        raw.write_bytes(raw.read_bytes() + b" ")
+    assert call(*args).returncode == 2
+    assert not (paths[0] / "new").exists()
+
+
+def test_complete_independent_rerating_and_missing_ballot_never_passes(paths, monkeypatch):
+    from contextlib import contextmanager
+    import shutil
+    from tools.evaluation_contract import cli, ratings
+
+    tmp, primary, secondary, runner, _ = paths
+    args = rerating_fixture(paths)
+    old = get(tmp / "study/private.json")
+    ok(*args)
+    study = get(tmp / "new/private.json")["payload"]
+    assert old == get(tmp / "study/private.json")
+    assert old["payload"]["samples"] == study["samples"]
+    assert study["rerating"]["study_sha256"] == old["sha256"]
+    assert study["rerating"]["observations_sha256"] == args[-1]
+    assert study["rerating"]["required_pairs"] == 10
+    seen = set(old["payload"]["mapping"]["primary"]) | set(old["payload"]["mapping"]["secondary"])
+
+    @contextmanager
+    def transport(runner_path, model_path, alias):
+        def send(request):
+            messages = request["messages"]
+            assert args[-1] not in json.dumps(messages) and "sensitive" not in json.dumps(messages)
+            evidence = json.loads(messages[1]["content"])
+            result = {"score": 4 if evidence["observed"] else 2}
+            return {"model": alias, "choices": [{"finish_reason": "stop",
+                    "message": {"content": json.dumps(result)}}]}
+        yield send
+    monkeypatch.setattr(ratings, "local_server", transport)
+    for role, model in (("primary", primary), ("secondary", secondary)):
+        mapping = study["mapping"][role]
+        assert sorted(mapping.values()) == list(range(10)) and seen.isdisjoint(mapping)
+        seen.update(mapping)
+        rate = ["rate", "--role", role, "--freeze", tmp / "freeze.json", "--packet",
+                tmp / f"new/{role}.json", "--model", model, "--runner", runner, "--out", tmp / role]
+        assert cli.main(list(map(str, rate))) == 0
+
+    report = ("report", "--study", tmp / "new", "--primary", tmp / "primary", "--secondary")
+    ok(*report, tmp / "secondary", "--out", tmp / "complete.json")
+    complete = get(tmp / "complete.json")
+    assert complete["agreement"]["double_rated"] == 10 and complete["rerating"] == study["rerating"]
+    partial = tmp / "partial"
+    partial.mkdir()
+    missing = next(iter(study["mapping"]["secondary"])) + ".json"
+    for path in (tmp / "secondary").iterdir():
+        if path.name != missing:
+            shutil.copyfile(path, partial / path.name)
+    assert call(*report, partial, "--out", tmp / "incomplete.json").returncode == 2
+    result = get(tmp / "incomplete.json")["agreement"]
+    assert result["weighted_kappa"] == 1 and result["double_rated"] == 9
+    assert result["status"] == "inconclusive"
+
+    # Even with a new outer seal, an incomplete or internally inconsistent
+    # receipt must fail validation before publication of an agreement result.
+    from tools.evaluation_contract.storage import seal
+    path = tmp / "secondary" / missing
+    original = get(path)
+    for field, value in (("score", 5), ("request_sha256", "0" * 64),
+                         ("response_sha256", None), ("missing", None)):
+        record = json.loads(json.dumps(original["payload"]))
+        if field == "missing":
+            del record["axes"]["plan_quality"]
+        else:
+            record["axes"]["plan_quality"][field] = value
+        put(path, seal(record))
+        output = tmp / f"invalid-{field}.json"
+        assert call(*report, tmp / "secondary", "--out", output).returncode == 2
+        assert not output.exists()

@@ -62,6 +62,7 @@ class FeedbackTests(unittest.TestCase):
         self.assertEqual("SUBMITTED", run["reason"])
         self.assertEqual(3, run["usage"]["commands"])
         self.assertEqual(3, check.call_count)
+        self.assertEqual(["check", "inspect", "check", "submit"], monitor.effects)
         self.assertTrue(any(event["kind"] == "tool_feedback" and event["value"].get("duplicate")
                             for event in monitor.trace))
 
@@ -69,8 +70,10 @@ class FeedbackTests(unittest.TestCase):
         model = Mock()
         model.generate.side_effect = ['{"action":"inspect"}', '{"action":"check","source":"same"}'] * 6
         check = Mock(return_value="ERROR")
-        run = act("full", 3, {"source": "original"}, model, check, DEFAULT_BUDGET, Monitor())
+        monitor = Monitor()
+        run = act("full", 3, {"source": "original"}, model, check, DEFAULT_BUDGET, monitor)
         self.assertEqual("NO_PROGRESS", run["reason"])
+        self.assertEqual(["inspect", "check", "inspect", "check", "inspect"], monitor.effects)
         self.assertEqual(2, check.call_count)
 
     def test_truncated_provider_response_is_accounted_and_cannot_be_submitted(self):

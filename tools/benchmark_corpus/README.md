@@ -1,4 +1,33 @@
-# QuixBugs Python repair corpus
+# Python repair corpora
+
+## Combined study cohort
+
+The confirmatory dataset combines all 31 QuixBugs tasks with 100 distinct entry points from the [pinned HumanEvalPack Python records](https://huggingface.co/datasets/bigcode/humanevalpack/resolve/7980d99405b56c9745d51040cabbd9e86a056397/data/python/data/humanevalpack.jsonl). Both are public algorithm benchmarks. The upstream tasks and solutions may be present in model training data. The results measure behavior on these checks and cannot establish performance on private repositories.
+
+Prepare the QuixBugs checkout and the WASI runtime as described below. Put the downloaded JSONL in `cohort/humanevalpack.jsonl` and retain the original MIT notices from [OpenAI HumanEval](https://github.com/openai/human-eval/blob/master/LICENSE) and [BigCode OctoPack](https://github.com/bigcode-project/octopack/blob/main/LICENSE) as `cohort/LICENSE.HumanEval` and `cohort/LICENSE.Octopack`. The adapter checks all three file hashes before parsing any records. It copies both complete notices into the dataset and each HumanEvalPack workspace. Choose a destination path that does not exist.
+
+```sh
+python -m tools.benchmark_corpus combined --checkout quixbugs-upstream --cohort cohort --output study
+python -m tools.benchmark_corpus verify --corpus study --expected-digest 16054f4a0fb30e683278688ab81e004e5e6bd0e0c86ae28f5e48e83483ac6151
+python -m tools.benchmark_corpus replay-combined --checkout quixbugs-upstream --cohort cohort --corpus study --wasi-archive python-3.13.9-wasi_sdk-24.zip
+```
+
+The offline Python entry point is `tools.benchmark_corpus.combined.materialize(checkout, cohort, output)`. The existing `audit_corpus`, `load_manifest` and `evaluate_candidate` interfaces support this dataset. The cohort lock binds the full task records, inputs, splits, contracts, oracles, source metadata and exclusion list. The dataset digest also binds the evaluator implementation. The replay command checks all 1,046 graded rows against both the original from the materialized workspace and the pinned upstream reference. Each run occurs in the same isolated WASI guest profile used by calibration.
+
+| Split | QuixBugs | HumanEvalPack | Public | Private healthy | Private failing | All healthy before |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| dev | 5 | 0 | 5 | 14 | 17 | 15 |
+| test | 13 | 50 | 63 | 230 | 192 | 238 |
+| hidden | 13 | 50 | 63 | 231 | 231 | 238 |
+| Total | 31 | 100 | 131 | 475 | 440 | 491 |
+
+QuixBugs task records and splits are identical to the pilot. Among the 164 HumanEvalPack records, the frozen WASI inventory excludes four with other failure symptoms, one with dynamic code or I/O, and 18 without usable direct JSON equality assertions. Another 39 lack sufficient independent passing and failing inputs. For repeated entry points, the first eligible upstream record wins, excluding Python/116 and Python/142. Sort the remaining upstream IDs by the SHA-256 of canonical JSON `["humanevalpack-split-v1", upstream_id]` and assign the first 50 to test and the rest to hidden. Model results play no role in selection or assignment.
+
+The adapter parses only direct positional equality assertions with literal, round-trippable JSON values from `example_test` and `test`. The source JSONL hash, row digests and both source digests must match the frozen record. Among the 809 rows from the selected functions, four original runtime errors and one numerically equivalent input/output pair are excluded. The type-sensitive integer and float cases in Python/92 have opposite expected results and remain private. Private dictionary checks preserve key order, which affects the Python/95 reference. The adapter removes embedded worked examples and the unrelated Python/64 module note. Only one designated public example is shown. Keep the upstream JSONL, calibration, other tasks and operator files outside the model workspace.
+
+Set `FORGEOPS_HEP_COHORT` in addition to the two test environment variables below to enable offline two-source integration tests. The original pilot can be reproduced at Git revision `f79b1a7` with dataset digest `7326091dd4d3e2f6ddc1caa6710fa16db08d39c9d33433247038a069d13f6c62`. Use that checkout with its original lock. The current evaluator includes the new adapter sources, changing the evaluator digest even for a QuixBugs-only build.
+
+## QuixBugs-only cohort
 
 This package materializes 31 ordinary Python algorithm repairs from [QuixBugs commit 4257f44](https://github.com/jkoppel/QuixBugs/tree/4257f44b0ff1181dedaedee6a447e133219fcebf). It reads original Git blobs at that revision, including the MIT license that accompanies every task workspace. The upstream project also provides [legal notes](https://github.com/jkoppel/QuixBugs/blob/4257f44b0ff1181dedaedee6a447e133219fcebf/legal_notes.txt).
 
@@ -10,7 +39,7 @@ Run these commands from the ForgeOps root. Keep the upstream checkout and the da
 python -m pip install -r requirements-check.txt
 git clone https://github.com/jkoppel/QuixBugs.git quixbugs-upstream
 python -m tools.benchmark_corpus materialize --checkout quixbugs-upstream --output quixbugs-data
-python -m tools.benchmark_corpus verify --corpus quixbugs-data --expected-digest 7326091dd4d3e2f6ddc1caa6710fa16db08d39c9d33433247038a069d13f6c62
+python -m tools.benchmark_corpus verify --corpus quixbugs-data --expected-digest 9e202b3f5f73b688d91750f3021530d64b463bd1cbaed86b280b73d36e00e3c1
 ```
 
 Only `tasks/<task-id>/problem.json` and that task's `workspace/` are agent-visible. Give both variants the same immutable bytes. Each problem provides source, an API description, a target path and one public example. Original docstring examples have been removed. The upstream checkout contains corrected programs and public test answers. Neither the checkout nor the operator directory belongs in the generation workspace.

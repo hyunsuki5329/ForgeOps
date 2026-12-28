@@ -82,4 +82,6 @@ artifacts/benchmark/quixbugs-dev-v2/*.json text eol=lf
 artifacts/benchmark/quixbugs-dev-v2/runs.jsonl text eol=lf
 artifacts/benchmark/quixbugs-dev-v3/*.json text eol=lf
 artifacts/benchmark/quixbugs-dev-v3/runs.jsonl text eol=lf
+artifacts/benchmark/combined-dev-v4/*.json text eol=lf
+artifacts/benchmark/combined-dev-v4/runs.jsonl text eol=lf
 artifacts/verification/vg-016-recovery-result.json text eol=lf

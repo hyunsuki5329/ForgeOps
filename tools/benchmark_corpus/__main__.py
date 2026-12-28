@@ -14,6 +14,14 @@ def main():
     create = sub.add_parser("materialize", help="create a new sealed dataset directory")
     create.add_argument("--checkout", required=True, type=Path)
     create.add_argument("--output", required=True, type=Path)
+    combined = sub.add_parser("combined", help="create the locked two-source dataset")
+    replay = sub.add_parser("replay-combined", help="verify all graded original/reference observations in WASI")
+    for command in (combined, replay):
+        command.add_argument("--checkout", required=True, type=Path)
+        command.add_argument("--cohort", required=True, type=Path)
+    combined.add_argument("--output", required=True, type=Path)
+    replay.add_argument("--corpus", required=True, type=Path)
+    replay.add_argument("--wasi-archive", required=True, type=Path)
     audit = sub.add_parser("verify", help="verify dataset and workspace digests")
     audit.add_argument("--corpus", required=True, type=Path)
     audit.add_argument("--expected-digest")
@@ -31,6 +39,17 @@ def main():
     if args.action == "materialize":
         result = materialize(args.checkout, args.output)
         print(json.dumps({"dataset_sha256": result["dataset_sha256"], "tasks": len(result["tasks"])}))
+    elif args.action == "combined":
+        from .combined import materialize as materialize_combined
+        result = materialize_combined(args.checkout, args.cohort, args.output)
+        print(json.dumps({"dataset_sha256": result["dataset_sha256"], "tasks": len(result["tasks"])}))
+    elif args.action == "replay-combined":
+        from .combined import replay
+        runtime = WasiRuntime(args.wasi_archive)
+        try:
+            print(json.dumps(replay(args.checkout, args.cohort, args.corpus, runtime)))
+        finally:
+            runtime.close()
     elif args.action == "verify":
         print(json.dumps(audit_corpus(args.corpus, args.expected_digest)))
     elif args.action == "calibrate":

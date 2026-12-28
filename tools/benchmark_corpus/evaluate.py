@@ -4,7 +4,7 @@ import math
 from pathlib import Path
 
 from .corpus import CHECK_GROUPS, baseline_pass_ids, digest, evaluator_identity, product_contract, validate_contract
-from tools.snapshot_context.model import sha256_bytes
+from tools.snapshot_context.model import canonical_json_bytes, sha256_bytes
 from .wasi import GUEST, MAX_SOURCE_BYTES
 
 
@@ -71,12 +71,16 @@ class PodmanRuntime:
 
 
 def load_manifest(root):
-    manifest = json.loads((root / "corpus.json").read_bytes())
+    raw = (root / "corpus.json").read_bytes()
+    manifest = json.loads(raw)
     content = {k: v for k, v in manifest.items() if k != "dataset_sha256"}
-    if digest(content) != manifest["dataset_sha256"]:
+    if digest(content) != manifest["dataset_sha256"] or canonical_json_bytes(manifest) != raw:
         raise ValueError("dataset hash mismatch")
     if manifest["evaluator_sha256"] != digest(evaluator_identity()):
         raise ValueError("evaluator hash mismatch")
+    if "dataset_id" in manifest or any(t["task_id"].startswith("humanevalpack-") for t in manifest["tasks"]):
+        from .combined import verify_lock
+        verify_lock(manifest)
     return manifest
 
 
@@ -84,7 +88,15 @@ def load_oracle(root, task):
     oracle_bytes = (root / task["oracle_path"]).read_bytes()
     if sha256_bytes(oracle_bytes) != task["oracle_sha256"]:
         raise ValueError("oracle hash mismatch")
-    return json.loads(oracle_bytes)
+    oracle = json.loads(oracle_bytes)
+    for group in CHECK_GROUPS:
+        for row in oracle[group]:
+            if "argument_key_order" in row:
+                row["args"] = [
+                    {k: arg[k] for k in keys} if keys is not None else arg
+                    for arg, keys in zip(row["args"], row["argument_key_order"], strict=True)
+                ]
+    return oracle
 
 
 def audit_corpus(root, expected_digest=None):
@@ -92,6 +104,9 @@ def audit_corpus(root, expected_digest=None):
     manifest = load_manifest(root)
     if expected_digest is not None and manifest["dataset_sha256"] != expected_digest:
         raise ValueError("dataset does not match pinned digest")
+    if "dataset_id" in manifest:
+        from .combined import audit_inventory
+        audit_inventory(root, manifest)
     for task in manifest["tasks"]:
         oracle = load_oracle(root, task)
         if task["counts"]["baseline_passed"] != len(baseline_pass_ids(oracle)):
@@ -151,4 +166,3 @@ def evaluate_candidate(corpus_dir, task_id, source, runtime):
             "regressed": None if infra else sum(outcomes[key] != "PASS" for key in passed),
             "checks": groups, "profile_sha256": digest(runtime.profile),
             "candidate_sha256": sha256_bytes(source), "oracle_sha256": task["oracle_sha256"]}
-

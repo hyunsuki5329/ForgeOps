@@ -187,6 +187,8 @@ FORGEOPS_LINUX_PATCH_TESTS=1 python3 -m tools.patch_verification.verify_recovery
 
 2026-12-17에 [전체 표본 재심사](../../artifacts/benchmark/quixbugs-dev-v1/README.md#독립-재심사) 결과를 확인했다. `2b17a08`, `554699c`, `928c2c8`의 가중 카파는 각각 0.234, 0.139, 0.200이었다. 마지막 회차 보조 심사 13건의 응답이 유효하지 않았다. `python -B -m pytest -q tests/evaluation_contract/test_pilot_evidence.py`로 공개 결과를 재계산한다. 누락을 해소하고 별도 사례에서 신뢰도를 검증한 뒤 독립 재심사해야 한다. VG-017과 Phase 2 완료를 보류한다.
 
+[4차 실험](../../artifacts/benchmark/combined-dev-v4/README.md) `fff9e6e`에서 개발용 50회를 실행하고 `4ff3f70`에서 심사 입력과 원장을 다시 대조했다. `python -m pytest -q tests/benchmark_review/test_dev_evidence.py`로 집계를 확인한다. ForgeOps와 단순 에이전트의 성공은 11/25 대 13/25, 회귀는 6/75 대 3/75였다. 제출 전 중단 10건의 지시 충돌은 미확정이다. 공개 예제의 순서 진단과 중단 전 관측을 개선한 뒤 새로 등록한다. 본 실험 1,260건은 미실행으로 VG-018을 보류한다.
+
 2026-12-17에 [2차 실험](../../artifacts/benchmark/quixbugs-dev-v2/README.md) `35a07dc`과 [3차 실험](../../artifacts/benchmark/quixbugs-dev-v3/README.md) `d5748f9`의 개발용 원장을 확인했다. 각 링크의 등록 커밋에서 `python -m tools.benchmark_trials run` 명령을 재현한다. 두 방식에 같은 반복 제한을 적용한 결과 행동 횟수 소진은 23건에서 0건으로 줄었다. ForgeOps의 성공은 12/25, 단순 에이전트는 9/25였다. 기존 검사 회귀가 16/75 대 3/75로 늘었다. 다음 검증에서는 공개 예제의 실패 근거와 첫 가설 재사용을 점검하고 중단된 후보를 계속 집계한다. 개발용 150회는 본 실험의 독립 표본에서 제외한다.
 
 복구 기능은 [PR #39](https://github.com/hyunsuki5329/ForgeOps/pull/39)의 `4f209f4e8e5778046ac04d560147db6fc2910fe2`에서 검증했다. [Linux 실행 기록](https://github.com/hyunsuki5329/ForgeOps/actions/runs/48986774347)에서 `python -m tools.check`와 아래 3건이 통과했다. 실제 검사 실패와 취소, 고정된 로컬 응답으로 한 차례 수정한 뒤 독립 검사와 정리까지 확인했다. 모델의 개선 효과는 반복 실험에서 판정한다.

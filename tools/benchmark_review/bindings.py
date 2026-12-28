@@ -9,8 +9,9 @@ from tools.benchmark_corpus.corpus import digest, product_contract, validate_con
 from tools.benchmark_corpus.evaluate import load_manifest, load_oracle
 from tools.benchmark_corpus.wasi import WASI_PROFILE
 from tools.benchmark_trials import runner
-from tools.benchmark_trials.agent import DEFAULT_BUDGET, SYSTEM
+from tools.benchmark_trials.agent import DEFAULT_BUDGET, code_hash, problem_text, system_text
 from tools.benchmark_trials.model import SCHEMA
+from tools.benchmark_trials.monitor import PROBE
 from tools.evaluation_contract.storage import fields, file_digest, loads, read
 from tools.evaluation_contract.study import checked_freeze
 from tools.patch_verification import diagnosis, recovery_policy
@@ -21,6 +22,10 @@ def registration(args):
     lock = read(args.lock)
     check_lock(lock, args.expected_lock_sha256)
     plan = lock["plan"]
+    version = plan["policy"]["version"]
+    require(version in ("visible-agent-policy/1", "visible-agent-policy/1+" + PROBE),
+            "unrecognized trial policy")
+    probe = PROBE if version == "visible-agent-policy/1+" + PROBE else None
     envelope = read(args.freeze)
     judge = checked_freeze(envelope)
     require(plan["judge"]["sha256"] == envelope["sha256"] and plan["rubric"] == judge["rubric"],
@@ -34,30 +39,39 @@ def registration(args):
     for case in plan["cases"]:
         task = tasks[case["id"]]
         for field, key in (("split", "split"), ("task_type", "task_type"), ("risk_stratum", "risk"),
-                           ("snapshot_sha256", "snapshot_sha256"), ("contract_sha256", "contract_sha256"),
-                           ("visible_input_sha256", "problem_sha256")):
+                           ("snapshot_sha256", "snapshot_sha256"), ("contract_sha256", "contract_sha256")):
             require(case[field] == task[key], "registered case mismatch")
+        if not probe:
+            require(case["visible_input_sha256"] == task["problem_sha256"], "registered input mismatch")
 
     # Reconstruct the public runner identities without loading a model or starting a guest.
     sources = {p.name: runner.source_hash(p) for p in Path(runner.__file__).parent.glob("*.py")}
     product = {m.__name__: runner.source_hash(m.__file__) for m in (diagnosis, recovery_policy, surface_policy)}
-    policy = {"sources": product, "runner": sources, "public_prompt": SYSTEM}
+    policy = {"sources": product, "runner": sources, "public_prompt": system_text(probe), "probe": probe}
+    evaluator, profile = runner.manifest_identities(manifest, sources, WASI_PROFILE)
     require(plan["policy"]["sha256"] == checksum(policy)
             and plan["variants"] == {arm: runner.identity(arm, [arm, policy]) for arm in ARMS}
             and plan["tool_schema"]["sha256"] == checksum(SCHEMA)
             and plan["image"]["sha256"] == checksum(WASI_PROFILE)
-            and plan["verification_profile"]["sha256"] == checksum(
-                [manifest["evaluator_sha256"], WASI_PROFILE, sources]), "runner policy or evaluator profile mismatch")
-    limits = read(args.description)["budget_values"] if args.description else DEFAULT_BUDGET
+            and plan["evaluator"] == evaluator and plan["verification_profile"] == profile,
+            "runner policy or evaluator profile mismatch")
+    limits = DEFAULT_BUDGET
+    if args.description:
+        description = read(args.description)
+        require(description["probe"] == probe, "description probe mismatch")
+        runner.validate_registration(lock, args.expected_lock_sha256, description)
+        limits = description["budget_values"]
     require(plan["budget"]["sha256"] == checksum(limits), "budget mismatch, supply registered --description")
-    return lock, tasks, runner.trial_budget(limits, WASI_PROFILE["wall_seconds"])
+    return lock, tasks, runner.trial_budget(limits, WASI_PROFILE["wall_seconds"]), probe
 
 
-def task_inputs(root, task, limits):
+def task_inputs(root, task, limits, probe, visible_hash):
     # Inspect only the selected split's files. The manifest itself covers all splits.
     for key in ("input_path", "contract_path", "oracle_path", "workspace"):
         require((root / task[key]).resolve().is_relative_to(root.resolve()), "path outside corpus")
-    problem = runner.visible_input(root, task)
+    problem = runner.visible_input(root, task, probe)
+    if probe:
+        require(code_hash(problem_text(problem)) == visible_hash, "registered probe input mismatch")
     runner.check_contract_budget(root, task, limits)
     contract = read(root / task["contract_path"])
     validate_contract(contract)
